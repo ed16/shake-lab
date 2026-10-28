@@ -1,0 +1,37 @@
+.github/workflows/android.yml
+  s_65b8db0504a6e1::t_f666e264701d0e 1-32
+.gitignore
+  s_65b8db0504a6e1::t_bb4cbe16134590 1-14
+gradle/wrapper/gradle-wrapper.properties
+  s_65b8db0504a6e1::t_1df2f939020317 1-8
+gradlew
+  s_65b8db0504a6e1::t_ffb2ceab104231 1-252
+gradlew.bat
+  s_65b8db0504a6e1::t_b6773c165406dc 1-94
+scripts/build-apk.sh
+  s_65b8db0504a6e1::t_9e2633728a9bab 1-8
+scripts/emulator.sh
+  s_65b8db0504a6e1::t_22b1c0ef74cc3e 1-20
+scripts/env.sh
+  s_65b8db0504a6e1::t_36f16c24f25122 1-19
+scripts/install.sh
+  s_65b8db0504a6e1::t_1710538d79d1bd 1-8
+scripts/setup-android.sh
+  s_65b8db0504a6e1::t_590e1c0529f92b 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "167063b8e394c3a376520b34c7d7141ed81650c3",
+  "prompts": {},
+  "sessions": {
+    "s_65b8db0504a6e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a182b2-d982-7253-8323-941ff802e51c",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
