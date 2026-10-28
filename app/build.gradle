@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+def debugStore = rootProject.file('.tooling/android-user/debug.keystore')
+def prepareDebugKeystore = tasks.register('prepareDebugKeystore') {
+    outputs.file(debugStore)
+    onlyIf { !debugStore.exists() }
+    doLast {
+        debugStore.parentFile.mkdirs()
+        def executable = new File(System.getProperty('java.home'),
+                System.getProperty('os.name').toLowerCase().contains('windows') ? 'bin/keytool.exe' : 'bin/keytool')
+        project.exec {
+            commandLine executable, '-genkeypair', '-noprompt', '-keystore', debugStore,
+                    '-storetype', 'JKS', '-storepass', 'android', '-keypass', 'android',
+                    '-alias', 'AndroidDebugKey', '-dname', 'CN=Android Debug,O=Android,C=US',
+                    '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000'
+        }
+    }
+}
+
+android {
+    namespace 'com.shakelab.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.shakelab.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 4
+        versionName '1.2.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        debug {
+            storeFile debugStore
+            storePassword 'android'
+            keyAlias 'AndroidDebugKey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    lint {
+        abortOnError true
+    }
+}
+
+tasks.configureEach {
+    if (name == 'validateSigningDebug') dependsOn(prepareDebugKeystore)
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

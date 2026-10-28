@@ -1,0 +1,138 @@
+package com.shakelab.app;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class ShakeStateTest {
+    private ShakeState ready() {
+        ShakeState state = new ShakeState();
+        assertTrue(state.startMixing());
+        for (int i = 0; i < 26; i++) state.tick(.1f, 0);
+        assertEquals(ShakeState.Stage.READY, state.stage());
+        return state;
+    }
+
+    @Test public void switchingBaseAlwaysKeepsExactlyOneBase() {
+        ShakeState state = new ShakeState();
+        assertTrue(state.toggle(Ingredient.OAT));
+        assertFalse(state.contains(Ingredient.MILK));
+        assertTrue(state.contains(Ingredient.OAT));
+        assertFalse(state.toggle(Ingredient.OAT));
+        assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
+    }
+
+    @Test public void recipeNeedsMoreThanJustBase() {
+        ShakeState state = new ShakeState();
+        state.loadRecipe("MILK");
+        assertFalse(state.startMixing());
+        state.toggle(Ingredient.MANGO);
+        assertTrue(state.startMixing());
+        assertFalse(state.toggle(Ingredient.BANANA));
+        assertFalse(state.startMixing());
+    }
+
+    @Test public void ingredientsCannotExceedLimitEvenAfterBaseReplacement() {
+        ShakeState state = new ShakeState();
+        for (Ingredient i : Ingredient.values()) state.toggle(i);
+        assertTrue(state.ingredients().size() <= ShakeState.MAX_INGREDIENTS);
+        assertTrue(state.toggle(Ingredient.MILK));
+        assertTrue(state.ingredients().size() <= ShakeState.MAX_INGREDIENTS);
+        assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
+    }
+
+    @Test public void mixingDoesNotDrinkEvenWhenTilted() {
+        ShakeState state = new ShakeState();
+        state.startMixing();
+        for (int i = 0; i < 15; i++) state.tick(.1f, 120);
+        assertEquals(ShakeState.Stage.MIXING, state.stage());
+        assertEquals(400, state.remainingMl());
+    }
+
+    @Test public void uprightAndThresholdNeverDrainGlass() {
+        ShakeState state = ready();
+        for (int i = 0; i < 200; i++) state.tick(.1f, i % 2 == 0 ? 0 : 55);
+        assertEquals(400, state.remainingMl());
+    }
+
+    @Test public void greaterTiltDrinksFasterAndReturningUprightPauses() {
+        ShakeState slow = ready(), fast = ready();
+        for (int i = 0; i < 10; i++) { slow.tick(.1f, 60); fast.tick(.1f, 110); }
+        assertTrue(fast.remaining() < slow.remaining());
+        float amount = fast.remaining();
+        for (int i = 0; i < 10; i++) fast.tick(.1f, 0);
+        assertEquals(amount, fast.remaining(), 0);
+    }
+
+    @Test public void emptyGlassStaysEmptyAndRefillPreservesRecipe() {
+        ShakeState state = ready();
+        String recipe = state.recipe();
+        for (int i = 0; i < 300; i++) state.tick(.1f, 130);
+        assertEquals(ShakeState.Stage.EMPTY, state.stage());
+        assertEquals(0, state.remainingMl());
+        assertFalse(state.tick(.1f, 130));
+        state.refill();
+        assertEquals(400, state.remainingMl());
+        assertEquals(ShakeState.Stage.READY, state.stage());
+        assertEquals(recipe, state.recipe());
+    }
+
+    @Test public void backgroundTimeCannotEmptyGlassOnResume() {
+        ShakeState state = ready();
+        state.tick(3600, 120);
+        assertTrue(state.remaining() > .95f);
+    }
+
+    @Test public void invalidInputsDoNotPoisonSimulation() {
+        ShakeState state = ready();
+        state.tick(Float.NaN, 120);
+        state.tick(-1, 120);
+        state.tick(.1f, Float.POSITIVE_INFINITY);
+        assertEquals(400, state.remainingMl());
+        assertEquals(0, ShakeState.tiltFromGravity(0, 0, 0), .01f);
+        assertEquals(0, ShakeState.tiltFromGravity(Float.NaN, 0, 0), .01f);
+    }
+
+    @Test public void gravityAnglesMatchPhysicalPhoneOrientation() {
+        assertEquals(0, ShakeState.tiltFromGravity(0, 9.81f, 0), .01f);
+        assertEquals(90, ShakeState.tiltFromGravity(0, 0, 9.81f), .01f);
+        assertEquals(90, ShakeState.tiltFromGravity(9.81f, 0, 0), .01f);
+        assertEquals(180, ShakeState.tiltFromGravity(0, -9.81f, 0), .01f);
+        assertEquals(45, ShakeState.tiltFromGravity(0, 6.9367f, 6.9367f), .01f);
+    }
+
+    @Test public void malformedRecipesRecoverOneBaseAndEnforceLimit() {
+        ShakeState state = new ShakeState();
+        StringBuilder all = new StringBuilder("UNKNOWN");
+        for (Ingredient ingredient : Ingredient.values()) all.append(',').append(ingredient.name());
+        state.loadRecipe(all.toString());
+        assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
+        assertEquals(ShakeState.MAX_INGREDIENTS, state.ingredients().size());
+        state.loadRecipe(null);
+        assertEquals("MILK", state.recipe());
+    }
+
+    @Test public void restorePreservesPartlyDrunkGlass() {
+        ShakeState state = ready();
+        for (int i = 0; i < 10; i++) state.tick(.1f, 100);
+        ShakeState restored = new ShakeState();
+        restored.restore(state.recipe(), state.stage().name(), state.remaining(), 2.4f);
+        assertEquals(state.recipe(), restored.recipe());
+        assertEquals(state.remaining(), restored.remaining(), 0);
+        assertEquals(ShakeState.Stage.READY, restored.stage());
+        restored.restore("MILK", "BOGUS", Float.NaN, Float.NaN);
+        assertEquals(ShakeState.Stage.CREATE, restored.stage());
+        assertEquals(400, restored.remainingMl());
+    }
+
+    @Test public void titleAndColorRespondToFruitSelection() {
+        ShakeState state = new ShakeState();
+        int pink = state.color();
+        state.toggle(Ingredient.STRAWBERRY);
+        state.toggle(Ingredient.MANGO);
+        assertNotEquals(pink, state.color());
+        assertEquals("Манговое солнце", state.title());
+        state.toggle(Ingredient.BANANA);
+        assertEquals("Фруктовый микс", state.title());
+        assertEquals(state.color(), state.color() | 0xFF000000);
+    }
+}

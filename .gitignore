@@ -1,0 +1,14 @@
+.gradle/
+.tooling/
+local.properties
+**/build/
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+artifacts/*.apk
+artifacts/*.png
+artifacts/*.mp4
+artifacts/*.txt
+*.jks
+*.keystore
