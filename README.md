@@ -105,7 +105,7 @@ bash -c 'source scripts/env.sh; adb logcat -s AndroidRuntime'
 
 HTML-отчёты: `app/build/reports/tests/testDebugUnitTest/index.html`, `app/build/reports/lint-results-debug.html`.
 
-GitHub Actions (`.github/workflows/android.yml`) при push проверяет проект и сохраняет debug APK как артефакт запуска. Скрипт локальной сборки ничего не отправляет в GitHub.
+GitHub Actions (`.github/workflows/android.yml`) при push явно устанавливает Android SDK и Command Line Tools, проверяет проект и сохраняет debug APK как артефакт запуска. Сборка не зависит от наличия SDK в образе runner. Скрипт локальной сборки ничего не отправляет в GitHub.
 
 ## Устройство проекта
 
