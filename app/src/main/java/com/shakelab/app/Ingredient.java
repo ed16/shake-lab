@@ -5,6 +5,13 @@ public enum Ingredient {
     MILK("Молоко", "Нежная классика", "🥛", 0xFFF3E8D7, Group.BASE),
     OAT("Овсяное", "Лёгкая основа", "🌾", 0xFFE6CEA0, Group.BASE),
     COCONUT("Кокосовое", "Тропический вкус", "🥥", 0xFFEAE3CB, Group.BASE),
+    ORANGE_JUICE("Апельсиновый сок", "Солнечная основа", "🍊", 0xFFFFBC42, Group.BASE),
+    APPLE_JUICE("Яблочный сок", "Золотистая основа", "🍎", 0xFFF2CE76, Group.BASE),
+    PINEAPPLE_JUICE("Ананасовый сок", "Тропическая основа", "🍍", 0xFFF4D363, Group.BASE),
+    GRAPE_JUICE("Виноградный сок", "Ягодная основа", "🍇", 0xFFA37ABD, Group.BASE),
+    CHERRY_JUICE("Вишнёвый сок", "Рубиновая основа", "🍒", 0xFFD96782, Group.BASE),
+    MANGO_JUICE("Манговый сок", "Густое солнце", "🥭", 0xFFFFB24C, Group.BASE),
+    BLUE_CURACAO("Блю кюрасао", "Синий безалкогольный сироп", "🔵", 0xFF36BCEB, Group.BASE),
     STRAWBERRY("Клубника", "Сочная и сладкая", "🍓", 0xFFEC8F9B, Group.FRUIT),
     BANANA("Банан", "Мягкий и сладкий", "🍌", 0xFFF1D17D, Group.FRUIT),
     MANGO("Манго", "Солнечный вкус", "🥭", 0xFFF5AF50, Group.FRUIT),
@@ -14,6 +21,13 @@ public enum Ingredient {
     PINEAPPLE("Ананас", "Тропическая сладость", "🍍", 0xFFF4CF68, Group.FRUIT),
     WATERMELON("Арбуз", "Летняя свежесть", "🍉", 0xFFED9197, Group.FRUIT),
     PEACH("Персик", "Сочный и нежный", "🍑", 0xFFF3B392, Group.FRUIT),
+    ORANGE("Апельсин", "Солнечные дольки", "🍊", 0xFFF6A742, Group.FRUIT),
+    LEMON("Лимон", "Жёлтые дольки", "🍋", 0xFFF2DB65, Group.FRUIT),
+    LIME("Лайм", "Зелёные дольки", "🟢", 0xFF9BD365, Group.FRUIT),
+    APPLE("Яблоко", "Хрустящий фрукт", "🍎", 0xFFE69983, Group.FRUIT),
+    PEAR("Груша", "Сладкая и сочная", "🍐", 0xFFCFD488, Group.FRUIT),
+    GRAPES("Виноград", "Сладкие ягодки", "🍇", 0xFFAD87C9, Group.FRUIT),
+    MELON("Дыня", "Медовое лето", "🍈", 0xFFDDE2A4, Group.FRUIT),
     ICE_CREAM("Мороженое", "Больше нежности", "🍨", 0xFFF4DDAC, Group.EXTRA),
     CHOCOLATE("Шоколад", "Какао-настроение", "🍫", 0xFF997260, Group.EXTRA),
     HONEY("Мёд", "Капля сладости", "🍯", 0xFFE9B957, Group.EXTRA),
@@ -43,7 +57,7 @@ public enum Ingredient {
         this.group = group;
     }
 
-    public boolean customArt() { return this == GUMMY_BEARS || this == MARSHMALLOW || this == JELLY || this == CEREAL; }
+    public boolean customArt() { return group == Group.BASE || this == LIME || this == GUMMY_BEARS || this == MARSHMALLOW || this == JELLY || this == CEREAL; }
     public boolean soft() { return this == GUMMY_BEARS || this == MARSHMALLOW || this == JELLY; }
     public float density() {
         if (this == MARSHMALLOW || this == POPCORN) return .30f;

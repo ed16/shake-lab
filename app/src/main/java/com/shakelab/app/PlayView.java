@@ -31,7 +31,8 @@ public final class PlayView extends View {
     private final EnumMap<Ingredient, Bitmap> sprites = new EnumMap<>(Ingredient.class);
     private final Random random = new Random(716);
     private final ShakeState state;
-    private float makerTop, makerBottom, unit = 1, time, fill = .28f, targetFill = .28f;
+    private final LiquidLayers visualLiquids = new LiquidLayers();
+    private float makerTop, makerBottom, makerLeft, unit = 1, time, fill = .28f, targetFill = .28f;
     private float nx, ny = 1, angle, targetAngle, offset, waveEnergy, fullScreen, bubbleClock, celebration;
     private float filteredVelocity, previousAngle, lastSide = 1, previousFullScreen;
     private int color = 0xFFF0E5CC, targetColor = color;
@@ -50,7 +51,7 @@ public final class PlayView extends View {
     }
     private static final class Pour {
         Ingredient ingredient;
-        float startX, startY, age, emission;
+        float startX, startY, age, emission, poured;
         int side;
     }
 
@@ -59,18 +60,19 @@ public final class PlayView extends View {
     public PlayView(Context context, ShakeState state) {
         super(context);
         this.state = state;
+        visualLiquids.copyFrom(state.liquidLayers());
         for (int i = 0; i <= PROFILE_STEPS; i++) profile[i] = glassShape.halfWidthAt(i / (float) PROFILE_STEPS);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         refreshColor();
     }
 
-    public void setMakerBounds(float top, float bottom) { makerTop = top; makerBottom = bottom; }
+    public void setMakerBounds(float top, float bottom, float left) { makerTop = top; makerBottom = bottom; makerLeft = left; }
     public void syncColor() { targetColor = state.color(); }
     public void setArmed(boolean armed) { inputArmed = armed; }
     public void setGlassShape(GlassShape shape) { glassShape = shape; waveEnergy += 9 * unit; }
 
     public void reset() {
-        particles.clear(); pours.clear();
+        particles.clear(); pours.clear(); visualLiquids.copyFrom(state.liquidLayers());
         fill = targetFill = .28f;
         fullScreen = 0; angle = targetAngle = 0; nx = 0; ny = 1;
         lastSide = 1;
@@ -80,15 +82,30 @@ public final class PlayView extends View {
     }
 
     public void add(Ingredient ingredient, float x, float y) {
-        if (pours.size() >= 6) pours.remove(0);
+        if (pours.size() >= 12) {
+            Pour oldest = pours.remove(0);
+            if (oldest.ingredient.group == Ingredient.Group.BASE)
+                visualLiquids.pour(oldest.ingredient, LiquidLayers.POUR_PORTION - oldest.poured);
+        }
         Pour pour = new Pour();
         pour.ingredient = ingredient;
+        if (ingredient.group == Ingredient.Group.BASE) {
+            float delay = 0;
+            for (Pour previous : pours) if (previous.ingredient.group == Ingredient.Group.BASE)
+                delay = Math.max(delay, 1.8f - previous.age);
+            pour.age = -delay;
+        }
         pour.startX = x; pour.startY = y;
         pour.side = x < getWidth() / 2f ? -1 : 1;
         pours.add(pour);
-        targetFill = Math.min(.88f, targetFill + (ingredient.group == Ingredient.Group.BASE ? .17f : .10f));
+        if (ingredient.group != Ingredient.Group.BASE) targetFill = Math.min(.88f, targetFill + .10f);
         targetColor = state.color();
         waveEnergy = Math.min(26 * unit, waveEnergy + 4 * unit);
+    }
+
+    public boolean hasLiquidPours() {
+        for (Pour pour : pours) if (pour.ingredient.group == Ingredient.Group.BASE) return true;
+        return false;
     }
 
     public boolean canSpill() {
@@ -141,6 +158,13 @@ public final class PlayView extends View {
         for (int i = pours.size() - 1; i >= 0; i--) {
             Pour pour = pours.get(i);
             pour.age += dt;
+            if (pour.ingredient.group == Ingredient.Group.BASE) {
+                float delivered = LiquidLayers.POUR_PORTION * Math.max(0, Math.min(1, (pour.age - .32f) / 1.03f));
+                float addition = delivered - pour.poured;
+                visualLiquids.pour(pour.ingredient, addition);
+                targetFill = Math.min(.88f, targetFill + addition);
+                pour.poured = delivered;
+            }
             if (pour.age > .32f && pour.age < 1.35f) {
                 pour.emission += dt;
                 float interval = pour.ingredient.group == Ingredient.Group.BASE ? .025f : pour.ingredient.group == Ingredient.Group.SWEET ? .16f : .10f;
@@ -197,12 +221,15 @@ public final class PlayView extends View {
 
     private void updateJar() {
         float available = Math.max(150 * unit, getHeight() - makerTop - makerBottom);
-        float totalHeight = Math.min(410 * unit, available * .82f);
+        float availableWidth = Math.max(100 * unit, getWidth() - makerLeft - 18 * unit);
+        float totalHeight = Math.min(Math.min(410 * unit, available * .82f),
+                availableWidth * .75f / (shapeAspect * shapeHeight));
         float h = totalHeight * shapeHeight;
-        float w = Math.min(getWidth() * .64f, h * shapeAspect);
+        float w = h * shapeAspect;
         float top = makerTop + (available - totalHeight) * .50f;
-        jar.set(lerp((getWidth() - w) / 2, 0, fullScreen), lerp(top, 0, fullScreen),
-                lerp((getWidth() + w) / 2, getWidth(), fullScreen), lerp(top + h, getHeight(), fullScreen));
+        float center = makerLeft + availableWidth / 2;
+        jar.set(lerp(center - w / 2, 0, fullScreen), lerp(top, 0, fullScreen),
+                lerp(center + w / 2, getWidth(), fullScreen), lerp(top + h, getHeight(), fullScreen));
     }
 
     private float widthAt(float depth, float[] widths) {
@@ -433,8 +460,15 @@ public final class PlayView extends View {
         canvas.save();
         canvas.clipPath(container);
         if (state.stage() != ShakeState.Stage.EMPTY) {
-            paint.setStyle(Paint.Style.FILL); paint.setColor(Color.WHITE); paint.setShader(shader);
-            canvas.drawPath(liquid, paint); paint.setShader(null);
+            boolean layered = state.stage() == ShakeState.Stage.CREATE || state.stage() == ShakeState.Stage.MIXING;
+            if (layered) drawLayeredLiquid(canvas);
+            float mixing = state.stage() == ShakeState.Stage.MIXING ? state.mixProgress() : layered ? 0 : 1;
+            if (mixing > 0) {
+                float opacity = mixing * mixing * (3 - 2 * mixing);
+                paint.setStyle(Paint.Style.FILL); paint.setColor(Color.WHITE); paint.setShader(shader);
+                paint.setAlpha(Math.round(255 * opacity)); canvas.drawPath(liquid, paint);
+                paint.setShader(null); paint.setAlpha(255);
+            }
             canvas.save(); canvas.clipPath(liquid);
             drawBubbles(canvas);
             if (state.stage() == ShakeState.Stage.MIXING) drawVortex(canvas);
@@ -445,7 +479,7 @@ public final class PlayView extends View {
         canvas.restore();
         if (fullScreen < .99f) drawGlass(canvas);
         drawParticles(canvas);
-        for (Pour pour : pours) drawPour(canvas, pour);
+        for (Pour pour : pours) if (pour.age >= 0) drawPour(canvas, pour);
         if (fullScreen > .8f && state.stage() == ShakeState.Stage.READY) {
             if (inputArmed && canSpill() && Math.abs(angle) > Math.toRadians(55)) drawSpill(canvas);
             else drawTiltHint(canvas);
@@ -453,6 +487,51 @@ public final class PlayView extends View {
         if (state.stage() == ShakeState.Stage.EMPTY) {
             emoji(canvas, "😋", getWidth() / 2f, getHeight() * .34f, 105 * unit, 0);
         }
+    }
+
+    private void drawLayeredLiquid(Canvas canvas) {
+        java.util.List<LiquidLayers.Portion> layers = visualLiquids.portions();
+        float total = visualLiquids.total();
+        if (total <= 0) return;
+        canvas.save(); canvas.clipPath(liquid);
+        float cumulative = 0, bottom = jar.bottom + 10 * unit;
+        float mixing = state.stage() == ShakeState.Stage.MIXING ? state.mixProgress() : 0;
+        for (int i = 0; i < layers.size(); i++) {
+            LiquidLayers.Portion layer = layers.get(i);
+            cumulative += layer.amount();
+            float top = i == layers.size() - 1 ? jar.top - 40 * unit
+                    : jar.centerY() + FluidMath.offsetInVessel(vessel, VERTICES,
+                    fill * cumulative / total, 0, 1, polygon);
+            fillPaint(layer.ingredient.color);
+            canvas.drawRect(jar.left, top, jar.right, bottom, paint);
+            bottom = top;
+        }
+        // Narrow, gently rippling interfaces give a little diffusion without losing the layers.
+        cumulative = 0;
+        for (int i = 0; i < layers.size() - 1; i++) {
+            LiquidLayers.Portion lower = layers.get(i), upper = layers.get(i + 1);
+            cumulative += lower.amount();
+            float y = jar.centerY() + FluidMath.offsetInVessel(vessel, VERTICES,
+                    fill * cumulative / total, 0, 1, polygon);
+            float band = (6 + mixing * 42) * unit;
+            float ripple = Math.min(4 * unit, waveEnergy * .25f);
+            line.reset();
+            for (int j = 0; j <= 24; j++) {
+                float x = jar.left + jar.width() * j / 24f;
+                float edge = y - band + (float) Math.sin(j * .35f + time * 2) * ripple;
+                if (j == 0) line.moveTo(x, edge); else line.lineTo(x, edge);
+            }
+            for (int j = 24; j >= 0; j--) {
+                float x = jar.left + jar.width() * j / 24f;
+                line.lineTo(x, y + band + (float) Math.sin(j * .35f + time * 2) * ripple);
+            }
+            line.close();
+            fillPaint(Color.WHITE);
+            paint.setShader(new LinearGradient(0, y - band, 0, y + band,
+                    upper.ingredient.color, lower.ingredient.color, Shader.TileMode.CLAMP));
+            canvas.drawPath(line, paint); paint.setShader(null);
+        }
+        canvas.restore();
     }
 
     private void background(Canvas canvas) {
@@ -598,17 +677,14 @@ public final class PlayView extends View {
         }
         canvas.save(); canvas.translate(x, y); canvas.rotate(rotation); canvas.scale(fade, fade);
         if (pour.ingredient.group == Ingredient.Group.BASE) {
-            fillPaint(0xFFFFFEFA); scratch.set(-24 * unit, -39 * unit, 24 * unit, 37 * unit);
-            canvas.drawRoundRect(scratch, 8 * unit, 8 * unit, paint);
-            fillPaint(0xFF83B7C5); scratch.set(-15 * unit, -48 * unit, 15 * unit, -36 * unit);
-            canvas.drawRoundRect(scratch, 4 * unit, 4 * unit, paint);
+            IngredientArt.draw(canvas, paint, pour.ingredient, 0, 0, 84 * unit, 0);
         } else {
             fillPaint(0xFFFDFDF9); scratch.set(-34 * unit, -23 * unit, 34 * unit, 27 * unit);
             canvas.drawRoundRect(scratch, 18 * unit, 18 * unit, paint);
             strokePaint(0xFFE0CDB4, 2 * unit); canvas.drawRoundRect(scratch, 18 * unit, 18 * unit, paint);
+            if (pour.ingredient.customArt()) IngredientArt.draw(canvas, paint, pour.ingredient, 0, 0, 48 * unit, 0);
+            else emoji(canvas, pour.ingredient.emoji, 0, 0, 39 * unit, 0);
         }
-        if (pour.ingredient.customArt()) IngredientArt.draw(canvas, paint, pour.ingredient, 0, 0, 48 * unit, 0);
-        else emoji(canvas, pour.ingredient.emoji, 0, 0, 39 * unit, 0);
         canvas.restore();
     }
 

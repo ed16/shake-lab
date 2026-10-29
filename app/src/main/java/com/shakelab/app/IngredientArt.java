@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 
-/** Recognizable sweets without relying on missing marshmallow/gummy emoji glyphs. */
+/** Native picture icons: liquid bottles, lime slices and soft sweets. */
 public final class IngredientArt extends Drawable {
     private final Ingredient ingredient;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -18,7 +18,27 @@ public final class IngredientArt extends Drawable {
     public static void draw(Canvas c, Paint p, Ingredient ingredient, float x, float y, float size, float rotation) {
         c.save(); c.translate(x, y); c.rotate(rotation); c.scale(size / 100, size / 100);
         p.setShader(null); p.setStyle(Paint.Style.FILL);
-        if (ingredient == Ingredient.GUMMY_BEARS) {
+        if (ingredient.group == Ingredient.Group.BASE) {
+            p.setColor(0xFFDEE9E6); c.drawRoundRect(-13, -45, 13, -20, 5, 5, p);
+            p.setColor(0xFF78ADA5); c.drawRoundRect(-17, -48, 17, -36, 4, 4, p);
+            p.setColor(0xFFE3EBE5); c.drawRoundRect(-31, -24, 31, 47, 13, 13, p);
+            p.setColor(ingredient.color); c.drawRoundRect(-27, -17, 27, 43, 10, 10, p);
+            p.setColor(0xEEFFFCF5); c.drawRoundRect(-25, -4, 25, 28, 7, 7, p);
+            if (ingredient == Ingredient.BLUE_CURACAO) {
+                p.setColor(0xFF1687CE); c.drawCircle(0, 11, 11, p);
+                p.setColor(0xFFBFEFFF); c.drawCircle(-3, 7, 4, p);
+            } else {
+                p.setTextAlign(Paint.Align.CENTER); p.setTextSize(27);
+                c.drawText(ingredient.emoji, 0, 21, p);
+            }
+            p.setColor(0x99FFFFFF); c.drawRoundRect(-22, -17, -15, 37, 4, 4, p);
+        } else if (ingredient == Ingredient.LIME) {
+            p.setColor(0xFF78B845); c.drawCircle(0, 0, 43, p);
+            p.setColor(0xFFFFF3CC); c.drawCircle(0, 0, 36, p);
+            p.setColor(0xFFB6DC6C);
+            for (int i = 0; i < 8; i++) c.drawArc(-31, -31, 31, 31, i * 45 + 4, 37, true, p);
+            p.setColor(0xFFFFF3CC); c.drawCircle(0, 0, 5, p);
+        } else if (ingredient == Ingredient.GUMMY_BEARS) {
             p.setColor(0xFFE9876F);
             c.drawCircle(-17, -31, 12, p); c.drawCircle(17, -31, 12, p);
             c.drawOval(-27, -34, 27, 9, p);
@@ -53,7 +73,7 @@ public final class IngredientArt extends Drawable {
         p.setColor(0x99FFFFFF); c.drawRoundRect(l + 5, t + 4, r - 5, t + 12, 5, 5, p);
     }
     public static void drawPiece(Canvas c, Paint p, Ingredient ingredient, float x, float y, float size) {
-        if (ingredient == Ingredient.GUMMY_BEARS) { draw(c, p, ingredient, x, y, size, 0); return; }
+        if (ingredient == Ingredient.GUMMY_BEARS || ingredient == Ingredient.LIME) { draw(c, p, ingredient, x, y, size, 0); return; }
         c.save(); c.translate(x, y); c.scale(size / 100, size / 100);
         p.setShader(null); p.setStyle(Paint.Style.FILL);
         if (ingredient == Ingredient.MARSHMALLOW) pillow(c, p, -32, -39, 32, 39, 0xFFFFF1F3);

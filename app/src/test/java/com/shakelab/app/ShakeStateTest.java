@@ -12,12 +12,13 @@ public class ShakeStateTest {
         return state;
     }
 
-    @Test public void switchingBaseAlwaysKeepsExactlyOneBase() {
+    @Test public void liquidsCanBeLayeredAndLastBaseCannotBeRemoved() {
         ShakeState state = new ShakeState();
         assertTrue(state.toggle(Ingredient.OAT));
-        assertFalse(state.contains(Ingredient.MILK));
+        assertTrue(state.contains(Ingredient.MILK));
         assertTrue(state.contains(Ingredient.OAT));
-        assertFalse(state.toggle(Ingredient.OAT));
+        assertTrue(state.toggle(Ingredient.OAT));
+        assertFalse(state.toggle(Ingredient.MILK));
         assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
     }
 
@@ -37,7 +38,7 @@ public class ShakeStateTest {
         assertTrue(state.ingredients().size() <= ShakeState.MAX_INGREDIENTS);
         assertTrue(state.toggle(Ingredient.MILK));
         assertTrue(state.ingredients().size() <= ShakeState.MAX_INGREDIENTS);
-        assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
+        assertTrue(state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count() > 1);
     }
 
     @Test public void mixingDoesNotDrinkEvenWhenTilted() {
@@ -100,12 +101,12 @@ public class ShakeStateTest {
         assertEquals(45, ShakeState.tiltFromGravity(0, 6.9367f, 6.9367f), .01f);
     }
 
-    @Test public void malformedRecipesRecoverOneBaseAndEnforceLimit() {
+    @Test public void malformedRecipesKeepAllLiquidsAndEnforceLimit() {
         ShakeState state = new ShakeState();
         StringBuilder all = new StringBuilder("UNKNOWN");
         for (Ingredient ingredient : Ingredient.values()) all.append(',').append(ingredient.name());
         state.loadRecipe(all.toString());
-        assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
+        assertEquals(10, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
         assertEquals(ShakeState.MAX_INGREDIENTS, state.ingredients().size());
         state.loadRecipe(null);
         assertEquals("MILK", state.recipe());
@@ -130,9 +131,9 @@ public class ShakeStateTest {
         state.toggle(Ingredient.STRAWBERRY);
         state.toggle(Ingredient.MANGO);
         assertNotEquals(pink, state.color());
-        assertEquals("Манговое солнце", state.title());
+        assertEquals("Манговое облако", state.title());
         state.toggle(Ingredient.BANANA);
-        assertEquals("Фруктовый микс", state.title());
+        assertEquals("Бананово-манговое облако", state.title());
         assertEquals(state.color(), state.color() | 0xFF000000);
     }
 }
