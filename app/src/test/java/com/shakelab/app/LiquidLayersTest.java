@@ -11,9 +11,9 @@ public class LiquidLayersTest {
         assertEquals(Ingredient.MILK, layers.portions().get(0).ingredient);
         assertEquals(Ingredient.ORANGE_JUICE, layers.portions().get(1).ingredient);
         assertEquals(Ingredient.BLUE_CURACAO, layers.portions().get(2).ingredient);
-        assertEquals(.28f, layers.portions().get(0).amount(), .0001f);
+        assertEquals(.17f, layers.portions().get(0).amount(), .0001f);
         assertEquals(.17f, layers.portions().get(2).amount(), .0001f);
-        assertEquals(.62f, layers.total(), .0001f);
+        assertEquals(.51f, layers.total(), .0001f);
     }
     @Test public void pouringInSmallStepsMatchesOnePortion() {
         LiquidLayers layers = new LiquidLayers(); layers.add(Ingredient.MILK);

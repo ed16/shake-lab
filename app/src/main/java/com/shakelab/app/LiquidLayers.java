@@ -6,7 +6,7 @@ import java.util.List;
 
 /** Ordered portions, bottom to top. Pouring preserves boundaries until the mixer is used. */
 public final class LiquidLayers {
-    public static final float INITIAL_PORTION = .28f, POUR_PORTION = .17f, CAPACITY = .88f;
+    public static final float INITIAL_PORTION = .17f, POUR_PORTION = .17f, CAPACITY = .88f;
     public static final class Portion {
         public final Ingredient ingredient;
         private float amount;

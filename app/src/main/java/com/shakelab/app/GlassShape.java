@@ -2,10 +2,10 @@ package com.shakelab.app;
 
 /** Convex vessel profiles, shared by the artwork, liquid area and particle collisions. */
 public enum GlassShape {
-    TALL("Высокий стакан", .59f, 1),
-    ROUND("Круглый стакан", .88f, .88f),
-    MUG("Кружка", .86f, .87f),
-    GOBLET("Бокал", .96f, .73f);
+    TALL("Высокий стакан", .46f, 1),
+    ROUND("Круглый стакан", .78f, .88f),
+    MUG("Кружка", .72f, .87f),
+    GOBLET("Бокал", .82f, .73f);
 
     public final String title;
     public final float aspect, heightRatio;

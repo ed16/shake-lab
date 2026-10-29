@@ -23,9 +23,9 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.TextView;
 import java.util.EnumMap;
-import java.util.ArrayList;
 
 /** A picture-first toy: choose a picture, watch it pour, blend, then tip the screen. */
 public final class MainActivity extends Activity implements SensorEventListener, Choreographer.FrameCallback {
@@ -35,10 +35,27 @@ public final class MainActivity extends Activity implements SensorEventListener,
     private PlayView world;
     private SensorManager sensors;
     private Sensor sensor;
-    private Ingredient.Group group = Ingredient.Group.FRUIT;
+    private enum Tray {
+        GLASS("🥤", "Выбрать стакан", null), BASE("🧃", "Жидкости и соки", Ingredient.Group.BASE),
+        FRUIT("🍓", "Фрукты и ягоды", Ingredient.Group.FRUIT), EXTRA("🍨", "Мороженое и добавки", Ingredient.Group.EXTRA),
+        SWEET("🍬", "Сладости", Ingredient.Group.SWEET), STRAW("", "Выбрать трубочку", null),
+        STICKER("⭐", "Наклейки на стакан", null);
+        final String icon, description;
+        final Ingredient.Group group;
+        Tray(String icon, String description, Ingredient.Group group) {
+            this.icon = icon; this.description = description; this.group = group;
+        }
+    }
+    private Tray tray = Tray.FRUIT;
+    private final GlassDecorations decorations = new GlassDecorations();
+    private final EnumMap<Tray, Integer> scrollPositions = new EnumMap<>(Tray.class);
+    private final EnumMap<GlassShape, Button> glassButtons = new EnumMap<>(GlassShape.class);
+    private final EnumMap<GlassDecorations.Straw, Button> strawButtons = new EnumMap<>(GlassDecorations.Straw.class);
+    private final EnumMap<GlassDecorations.Sticker, Button> stickerButtons = new EnumMap<>(GlassDecorations.Sticker.class);
+    private HorizontalScrollView carousel;
+    private Button mixButton, clearStickers;
     private GlassShape selectedGlass = GlassShape.TALL;
-    private int ingredientPage;
-    private boolean menuOpen, choosingGlass, mixRequested;
+    private boolean mixRequested;
     private ShakeState.Stage shownStage;
     private boolean resumed, hasGravity, uprightSeen, demoControls;
     private float gx, gy = 9.81f, gz, tilt, demoTilt;
@@ -47,7 +64,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        state.loadRecipe("MILK");
+        state.clear();
         sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
         sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY);
         if (sensor == null) sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -55,7 +72,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFFFFF6E8);
-        world = new PlayView(this, state);
+        world = new PlayView(this, state, decorations);
         root.addView(world, new FrameLayout.LayoutParams(-1, -1));
         controls = new FrameLayout(this);
         root.addView(controls, new FrameLayout.LayoutParams(-1, -1));
@@ -102,176 +119,157 @@ public final class MainActivity extends Activity implements SensorEventListener,
     private void renderControls() {
         shownStage = state.stage();
         controls.removeAllViews();
-        ingredientButtons.clear();
+        ingredientButtons.clear(); glassButtons.clear(); strawButtons.clear(); stickerButtons.clear();
+        clearStickers = null; mixButton = null; carousel = null;
         if (shownStage == ShakeState.Stage.CREATE || shownStage == ShakeState.Stage.MIXING) builderControls();
         else drinkingControls();
     }
 
     private void builderControls() {
         boolean mixing = state.stage() == ShakeState.Stage.MIXING || mixRequested;
-        if (mixing) menuOpen = false;
-
-        // Tapping the glass or any empty space closes the ingredient dropdown.
-        if (menuOpen) {
-            View dismiss = new View(this);
-            dismiss.setOnClickListener(v -> { menuOpen = false; renderControls(); });
-            dismiss.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            controls.addView(dismiss, new FrameLayout.LayoutParams(-1, -1));
-            addDropdown();
-        }
-
-        LinearLayout rail = new LinearLayout(this);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setContentDescription("Меню ингредиентов и стаканов");
-        FrameLayout.LayoutParams railParams = new FrameLayout.LayoutParams(dp(74), -2, Gravity.START | Gravity.CENTER_VERTICAL);
-        controls.addView(rail, railParams);
-        Button glass = picture("", "Выбрать стакан", 0, 0xFFFFFEFA, 0xFFE9DCC8);
-        applyArt(glass, new GlassIcon(selectedGlass), 60,
-                menuOpen && choosingGlass ? 0xFFFFDE8B : 0xFFFFFEFA, 0xFFE9DCC8);
-        glass.setSelected(menuOpen && choosingGlass);
-        glass.setEnabled(!mixing);
-        glass.setOnClickListener(v -> {
-            menuOpen = !menuOpen || !choosingGlass; choosingGlass = true;
-            feedback(); renderControls();
-        });
-        addRailButton(rail, glass);
-        for (Ingredient.Group category : Ingredient.Group.values()) {
-            String icon = category == Ingredient.Group.BASE ? "🧃" : category == Ingredient.Group.FRUIT ? "🍓"
-                    : category == Ingredient.Group.SWEET ? "🍬" : "🍨";
-            String description = category == Ingredient.Group.BASE ? "Жидкости и соки" : category == Ingredient.Group.FRUIT ? "Фрукты и ягоды"
-                    : category == Ingredient.Group.SWEET ? "Сладости" : "Мороженое и добавки";
-            boolean selected = menuOpen && !choosingGlass && category == group;
-            Button button = picture(icon, description, 34, selected ? 0xFFFFDE8B : 0xFFFFFCF5,
-                    selected ? 0xFFE7B44E : 0xFFE9DCC8);
+        FrameLayout stage = new FrameLayout(this);
+        FrameLayout.LayoutParams stageParams = new FrameLayout.LayoutParams(-1, -1);
+        stageParams.bottomMargin = dp(214);
+        controls.addView(stage, stageParams);
+        LinearLayout rail = new LinearLayout(this); rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setContentDescription("Категории карусели");
+        stage.addView(rail, new FrameLayout.LayoutParams(dp(70), -2, Gravity.START | Gravity.CENTER_VERTICAL));
+        for (Tray category : Tray.values()) {
+            boolean selected = category == tray;
+            Button button = picture(category.icon, category.description, 31,
+                    selected ? 0xFFFFDE8B : 0xFFFFFCF5, selected ? 0xFFE7B44E : 0xFFE9DCC8);
+            if (category == Tray.GLASS) applyArt(button, new GlassIcon(selectedGlass), 55,
+                    selected ? 0xFFFFDE8B : 0xFFFFFCF5, 0xFFE9DCC8);
+            if (category == Tray.STRAW) applyArt(button, new StrawArt(GlassDecorations.Straw.RAINBOW), 53,
+                    selected ? 0xFFFFDE8B : 0xFFFFFCF5, 0xFFE9DCC8);
             button.setSelected(selected); button.setEnabled(!mixing);
             button.setOnClickListener(v -> {
-                boolean same = !choosingGlass && group == category;
-                menuOpen = !menuOpen || !same;
-                if (!same) ingredientPage = 0;
-                group = category; choosingGlass = false;
-                feedback(); renderControls();
+                if (category == tray) { bounce(v); return; }
+                if (carousel != null) scrollPositions.put(tray, carousel.getScrollX());
+                tray = category; feedback(); renderControls();
             });
-            addRailButton(rail, button);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(60));
+            p.setMargins(dp(2), dp(3), dp(2), dp(3)); rail.addView(button, p);
         }
         rail.setAlpha(mixing ? .45f : 1);
 
+        LinearLayout dock = new LinearLayout(this); dock.setOrientation(LinearLayout.VERTICAL);
+        dock.setPadding(dp(6), dp(8), dp(6), dp(6));
+        GradientDrawable dockBackground = new GradientDrawable();
+        dockBackground.setColor(0xF5FFF6E8); dockBackground.setCornerRadius(dp(28));
+        dockBackground.setStroke(dp(1), 0xFFE9DCC8); dock.setBackground(dockBackground);
+        controls.addView(dock, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        HorizontalScrollView scroller = new HorizontalScrollView(this);
+        carousel = scroller;
+        scroller.setContentDescription("Карусель: " + tray.description);
+        scroller.setHorizontalScrollBarEnabled(false); scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroller.setHorizontalFadingEdgeEnabled(true); scroller.setFadingEdgeLength(dp(14));
+        LinearLayout choices = row(); choices.setPadding(dp(2), 0, dp(10), 0);
+        scroller.addView(choices, new FrameLayout.LayoutParams(-2, -1));
+        dock.addView(scroller, new LinearLayout.LayoutParams(-1, dp(104)));
+        populateCarousel(choices, mixing);
+        final Tray displayedTray = tray;
+        int scroll = scrollPositions.getOrDefault(tray, 0);
+        scroller.post(() -> scroller.scrollTo(scroll, 0));
+        scroller.setOnScrollChangeListener((v, x, y, oldX, oldY) -> scrollPositions.put(displayedTray, x));
+        scroller.setAlpha(mixing ? .45f : 1);
+
         LinearLayout actions = row();
-        FrameLayout.LayoutParams actionsParams = new FrameLayout.LayoutParams(-1, dp(88), Gravity.BOTTOM);
-        actionsParams.leftMargin = dp(85);
-        controls.addView(actions, actionsParams);
-        Button reset = picture("↺", "Начать заново", 40, 0xFFFFFCF5, 0xFFE9DCC8);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(78));
+        actionParams.topMargin = dp(6); dock.addView(actions, actionParams);
+        Button reset = picture("↺", "Начать заново", 36, 0xFFFFFCF5, 0xFFE9DCC8);
         reset.setEnabled(!mixing); reset.setOnClickListener(v -> reset());
-        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(dp(66), dp(72));
-        resetParams.setMargins(0, dp(6), dp(10), dp(6));
-        actions.addView(reset, resetParams);
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(dp(64), dp(70));
+        resetParams.setMargins(dp(4), 0, dp(10), 0); actions.addView(reset, resetParams);
         Button mix = picture("", mixRequested ? "Доливаем жидкости" : mixing ? "Смешиваем" : "Смешать и пить", 0, 0xFF83C5AF, 0xFF5DA38D);
-        applyArt(mix, getDrawable(R.drawable.ic_blender), 68, 0xFF83C5AF, 0xFF5DA38D);
-        mix.setEnabled(!mixing);
+        mixButton = mix;
+        applyArt(mix, getDrawable(R.drawable.ic_blender), 64, 0xFF83C5AF, 0xFF5DA38D);
+        mix.setEnabled(!mixing && state.canMix()); mix.setAlpha(mix.isEnabled() || mixing ? 1 : .40f);
         mix.setOnClickListener(v -> {
-            if (state.ingredients().size() < 2) state.toggle(Ingredient.ICE_CREAM);
-            menuOpen = false; uprightSeen = false; demoTilt = 0;
+            if (!state.canMix()) return;
+            uprightSeen = false; demoTilt = 0;
             if (world.hasLiquidPours()) mixRequested = true;
             else { state.startMixing(); world.syncColor(); }
             feedback(); renderControls();
         });
-        actions.addView(mix, new LinearLayout.LayoutParams(0, dp(76), 1));
+        actions.addView(mix, new LinearLayout.LayoutParams(0, dp(72), 1));
         if (state.stage() == ShakeState.Stage.MIXING) mix.animate().rotationBy(1080).setDuration(2400).start();
-        actions.setAlpha(mixing ? .45f : 1);
-        controls.post(() -> world.setMakerBounds(safeTop + dp(64), safeBottom + dp(105), dp(100)));
+        controls.post(() -> world.setMakerBounds(safeTop + dp(64), safeBottom + dp(220), dp(98)));
+        refreshSelections();
     }
 
-    private void addRailButton(LinearLayout rail, Button button) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(68));
-        p.setMargins(dp(2), dp(4), dp(2), dp(4));
-        rail.addView(button, p);
-    }
-
-    private void addDropdown() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(8), dp(8), dp(8), dp(8));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xFFFFFCF5); background.setCornerRadius(dp(28));
-        background.setStroke(dp(2), 0xFFE9DCC8); panel.setBackground(background);
-        panel.setElevation(dp(10));
-        panel.setContentDescription(choosingGlass ? "Выбор формы стакана" : "Выбор ингредиентов");
-        // The solid panel consumes taps in its gaps; the dismiss layer stays behind it.
-        panel.setOnClickListener(v -> { });
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -2, Gravity.START | Gravity.CENTER_VERTICAL);
-        p.leftMargin = dp(86); p.rightMargin = dp(4);
-        controls.addView(panel, p);
-        LinearLayout header = row(); header.setGravity(Gravity.END);
-        Button close = picture("×", "Закрыть меню", 28, 0xFFFFEAC5, 0xFFE9DCC8);
-        close.setOnClickListener(v -> { menuOpen = false; feedback(); renderControls(); });
-        header.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        panel.addView(header);
-        if (choosingGlass) {
-            LinearLayout current = null;
+    private void populateCarousel(LinearLayout choices, boolean disabled) {
+        if (tray == Tray.GLASS) {
             for (GlassShape shape : GlassShape.values()) {
-                if (shape.ordinal() % 2 == 0) {
-                    current = row(); panel.addView(current);
-                }
-                Button choice = picture("", "Форма: " + shape.title, 0, 0xFFFFFEFA, 0xFFE9DCC8);
-                applyArt(choice, new GlassIcon(shape), 82, shape == selectedGlass ? 0xFFFFDE8B : 0xFFFFFEFA, 0xFFE9DCC8);
-                choice.setSelected(shape == selectedGlass);
-                choice.setOnClickListener(v -> {
-                    selectedGlass = shape; world.setGlassShape(shape); feedback(); renderControls();
+                Button button = picture("", "Форма: " + shape.title, 0, 0xFFFFFEFA, 0xFFE9DCC8);
+                glassButtons.put(shape, button); addCarouselCard(choices, button, disabled);
+                button.setOnClickListener(v -> {
+                    selectedGlass = shape; world.setGlassShape(shape); refreshSelections(); bounce(v); feedback();
                 });
-                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, dp(104), 1);
-                cell.setMargins(dp(4), dp(4), dp(4), dp(4)); current.addView(choice, cell);
+            }
+        } else if (tray == Tray.STRAW) {
+            for (GlassDecorations.Straw straw : GlassDecorations.Straw.values()) {
+                Button button = picture("", "Трубочка: " + straw.title, 0, 0xFFFFFEFA, 0xFFE9DCC8);
+                strawButtons.put(straw, button); addCarouselCard(choices, button, disabled);
+                button.setOnClickListener(v -> {
+                    decorations.setStraw(straw); world.decorationsChanged(); refreshSelections(); bounce(v); feedback();
+                });
+            }
+        } else if (tray == Tray.STICKER) {
+            clearStickers = picture("🧽", "Убрать наклейки", 44, 0xFFFFFEFA, 0xFFE9DCC8);
+            addCarouselCard(choices, clearStickers, disabled);
+            clearStickers.setOnClickListener(v -> {
+                decorations.clearStickers(); world.decorationsChanged(); refreshSelections(); bounce(v); feedback();
+            });
+            for (GlassDecorations.Sticker sticker : GlassDecorations.Sticker.values()) {
+                Button button = picture(sticker.emoji, "Наклейка: " + sticker.title, 44, 0xFFFFFEFA, 0xFFE9DCC8);
+                stickerButtons.put(sticker, button); addCarouselCard(choices, button, disabled);
+                button.setOnClickListener(v -> {
+                    decorations.toggle(sticker); world.decorationsChanged(); refreshSelections(); bounce(v); feedback();
+                });
             }
         } else {
-            ArrayList<Ingredient> choices = new ArrayList<>();
-            for (Ingredient i : Ingredient.values()) if (i.group == group) choices.add(i);
-            int pages = (choices.size() + 5) / 6;
-            ingredientPage %= pages;
-            int start = ingredientPage * 6, end = Math.min(choices.size(), start + 6);
-            // Fixed six slots keep the dropdown steady on the last page.
-            for (int index = start; index < start + 6; index += 2) {
-                LinearLayout current = row(); panel.addView(current);
-                for (int col = 0; col < 2; col++) {
-                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, dp(78), 1);
-                    cell.setMargins(dp(4), dp(4), dp(4), dp(4));
-                    if (index + col >= end) { current.addView(new View(this), cell); continue; }
-                    Ingredient ingredient = choices.get(index + col);
-                    Button button = picture(ingredient.emoji, "Добавить: " + ingredient.title, 40, 0xFFFFFEFA, 0xFFE9DCC8);
-                    styleIngredient(button, ingredient);
-                    button.setOnClickListener(v -> addIngredient(ingredient, v));
-                    ingredientButtons.put(ingredient, button); current.addView(button, cell);
-                }
-            }
-            if (pages > 1) {
-                LinearLayout paging = row();
-                Button previous = picture("‹", "Предыдущие ингредиенты", 32, 0xFFFFDE8B, 0xFFE7B44E);
-                Button next = picture("›", "Следующие ингредиенты", 32, 0xFFFFDE8B, 0xFFE7B44E);
-                previous.setOnClickListener(v -> { ingredientPage = (ingredientPage + pages - 1) % pages; feedback(); renderControls(); });
-                next.setOnClickListener(v -> { ingredientPage = (ingredientPage + 1) % pages; feedback(); renderControls(); });
-                paging.addView(previous, new LinearLayout.LayoutParams(dp(48), dp(48)));
-                TextView dots = new TextView(this);
-                StringBuilder indicator = new StringBuilder();
-                for (int i = 0; i < pages; i++) indicator.append(i == ingredientPage ? "● " : "○ ");
-                dots.setText(indicator.toString().trim()); dots.setTextSize(20);
-                dots.setTextColor(0xFF9D8056); dots.setGravity(Gravity.CENTER);
-                dots.setContentDescription("Страница " + (ingredientPage + 1) + " из " + pages);
-                paging.addView(dots, new LinearLayout.LayoutParams(0, dp(48), 1));
-                paging.addView(next, new LinearLayout.LayoutParams(dp(48), dp(48)));
-                LinearLayout.LayoutParams pagingParams = new LinearLayout.LayoutParams(-1, dp(58));
-                pagingParams.topMargin = dp(6); panel.addView(paging, pagingParams);
+            for (Ingredient ingredient : Ingredient.values()) if (ingredient.group == tray.group) {
+                Button button = picture(ingredient.emoji, "Добавить: " + ingredient.title, 43, 0xFFFFFEFA, 0xFFE9DCC8);
+                ingredientButtons.put(ingredient, button); addCarouselCard(choices, button, disabled);
+                button.setOnClickListener(v -> addIngredient(ingredient, v));
             }
         }
-        panel.setAlpha(0); panel.setTranslationX(-dp(12)); panel.setScaleY(.94f);
-        panel.animate().alpha(1).translationX(0).scaleY(1).setDuration(190).start();
+    }
+
+    private void addCarouselCard(LinearLayout row, Button button, boolean disabled) {
+        button.setEnabled(!disabled);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(88), dp(92));
+        p.setMargins(dp(4), dp(4), dp(4), dp(4)); row.addView(button, p);
+    }
+
+    private void refreshSelections() {
+        for (Ingredient ingredient : ingredientButtons.keySet()) styleIngredient(ingredientButtons.get(ingredient), ingredient);
+        for (GlassShape shape : glassButtons.keySet()) {
+            Button button = glassButtons.get(shape); button.setSelected(shape == selectedGlass);
+            applyArt(button, new GlassIcon(shape), 75, shape == selectedGlass ? 0xFFFFDE8B : 0xFFFFFEFA, 0xFFE9DCC8);
+        }
+        for (GlassDecorations.Straw straw : strawButtons.keySet()) {
+            Button button = strawButtons.get(straw); button.setSelected(straw == decorations.straw());
+            applyArt(button, new StrawArt(straw), 73, straw == decorations.straw() ? 0xFFFFDE8B : 0xFFFFFEFA, 0xFFE9DCC8);
+        }
+        for (GlassDecorations.Sticker sticker : stickerButtons.keySet()) {
+            Button button = stickerButtons.get(sticker); boolean selected = decorations.stickers().contains(sticker);
+            button.setSelected(selected); button.setBackground(ripple(selected ? 0xFFFFDE8B : 0xFFFFFEFA, 0xFFE9DCC8, 24));
+        }
+        if (clearStickers != null) clearStickers.setSelected(decorations.stickers().isEmpty());
+        if (mixButton != null && state.stage() == ShakeState.Stage.CREATE && !mixRequested) {
+            mixButton.setEnabled(state.canMix()); mixButton.setAlpha(state.canMix() ? 1 : .40f);
+        }
     }
 
     private void addIngredient(Ingredient ingredient, View view) {
-        if (state.stage() != ShakeState.Stage.CREATE) return;
-        state.add(ingredient);
+        if (mixRequested || !state.add(ingredient)) return;
         int[] location = new int[2], origin = new int[2];
         view.getLocationInWindow(location); world.getLocationInWindow(origin);
         world.add(ingredient, location[0] - origin[0] + view.getWidth() / 2f,
                 location[1] - origin[1] + view.getHeight() / 2f);
-        menuOpen = false;
-        feedback(); renderControls();
+        refreshSelections(); bounce(view); feedback();
     }
 
     private void drinkingControls() {
@@ -337,7 +335,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
     }
 
     private void reset() {
-        state.loadRecipe("MILK"); group = Ingredient.Group.FRUIT; ingredientPage = 0; menuOpen = false; choosingGlass = false; mixRequested = false;
+        state.clear(); tray = Tray.FRUIT; scrollPositions.clear(); mixRequested = false;
         demoTilt = 0; uprightSeen = false;
         world.reset(); feedback(); renderControls();
     }
@@ -387,8 +385,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
     @Override public void onBackPressed() { goBack(); }
     private void goBack() {
-        if (menuOpen) { menuOpen = false; renderControls(); }
-        else if (mixRequested || state.stage() != ShakeState.Stage.CREATE) reset();
+        if (mixRequested || state.stage() != ShakeState.Stage.CREATE) reset();
         else finish();
     }
     private void feedback() { root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); }

@@ -31,8 +31,13 @@ public final class PlayView extends View {
     private final EnumMap<Ingredient, Bitmap> sprites = new EnumMap<>(Ingredient.class);
     private final Random random = new Random(716);
     private final ShakeState state;
+    private final GlassDecorations decorations;
+    private final StrawArt strawArt = new StrawArt(GlassDecorations.Straw.NONE);
+    private final EnumMap<GlassDecorations.Sticker, Bitmap> stickerSprites = new EnumMap<>(GlassDecorations.Sticker.class);
+    private float decorationPulse;
+    private int lastDecorationRevision = -1, lastLiquidPercent = -1;
     private final LiquidLayers visualLiquids = new LiquidLayers();
-    private float makerTop, makerBottom, makerLeft, unit = 1, time, fill = .28f, targetFill = .28f;
+    private float makerTop, makerBottom, makerLeft, unit = 1, time, fill, targetFill;
     private float nx, ny = 1, angle, targetAngle, offset, waveEnergy, fullScreen, bubbleClock, celebration;
     private float filteredVelocity, previousAngle, lastSide = 1, previousFullScreen;
     private int color = 0xFFF0E5CC, targetColor = color;
@@ -47,7 +52,7 @@ public final class PlayView extends View {
         float x, y, vx, vy, radius, rotation, spin, life, age, squash = 1, squashVelocity;
         Ingredient ingredient;
         String emoji;
-        boolean entered;
+        boolean entered, wet;
     }
     private static final class Pour {
         Ingredient ingredient;
@@ -57,9 +62,11 @@ public final class PlayView extends View {
 
     public PlayView(Context context) { this(context, new ShakeState()); }
 
-    public PlayView(Context context, ShakeState state) {
+    public PlayView(Context context, ShakeState state) { this(context, state, new GlassDecorations()); }
+
+    public PlayView(Context context, ShakeState state, GlassDecorations decorations) {
         super(context);
-        this.state = state;
+        this.state = state; this.decorations = decorations;
         visualLiquids.copyFrom(state.liquidLayers());
         for (int i = 0; i <= PROFILE_STEPS; i++) profile[i] = glassShape.halfWidthAt(i / (float) PROFILE_STEPS);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -73,7 +80,7 @@ public final class PlayView extends View {
 
     public void reset() {
         particles.clear(); pours.clear(); visualLiquids.copyFrom(state.liquidLayers());
-        fill = targetFill = .28f;
+        fill = targetFill = 0;
         fullScreen = 0; angle = targetAngle = 0; nx = 0; ny = 1;
         lastSide = 1;
         color = targetColor = state.color();
@@ -98,7 +105,7 @@ public final class PlayView extends View {
         pour.startX = x; pour.startY = y;
         pour.side = x < getWidth() / 2f ? -1 : 1;
         pours.add(pour);
-        if (ingredient.group != Ingredient.Group.BASE) targetFill = Math.min(.88f, targetFill + .10f);
+        if (ingredient.group != Ingredient.Group.BASE && visualLiquids.total() > 0) targetFill = Math.min(.88f, targetFill + .06f);
         targetColor = state.color();
         waveEnergy = Math.min(26 * unit, waveEnergy + 4 * unit);
     }
@@ -115,6 +122,7 @@ public final class PlayView extends View {
     public void step(float dt, float tilt, float side) {
         dt = Math.min(.04f, Math.max(0, dt));
         time += dt;
+        decorationPulse *= (float) Math.exp(-7 * dt);
         unit = Math.max(1, getWidth()) / 420f;
         System.arraycopy(profile, 0, oldProfile, 0, profile.length);
         float shapeEase = 1 - (float) Math.exp(-9 * dt);
@@ -208,13 +216,18 @@ public final class PlayView extends View {
         int percent = Math.round(state.remaining() * 10) * 10;
         int food = foodCount();
         int descriptionKey = (state.stage().ordinal() * 1000 + percent) * 1000 + food;
-        if (descriptionKey != accessibilityState) {
+        // Announce the selected portions once; continuous pour frames should not spam accessibility.
+        int liquidPercent = Math.round(state.liquidLayers().total() * 100);
+        if (descriptionKey != accessibilityState || lastDecorationRevision != decorations.revision() || lastLiquidPercent != liquidPercent) {
+            lastDecorationRevision = decorations.revision(); lastLiquidPercent = liquidPercent;
             accessibilityState = descriptionKey;
-            String description = state.stage() == ShakeState.Stage.CREATE ? "Стакан для коктейля"
+            String description = state.stage() == ShakeState.Stage.CREATE ? (liquidPercent == 0 && food == 0 ? "Пустой стакан для коктейля" : "Стакан для коктейля")
                     : state.stage() == ShakeState.Stage.MIXING ? "Смешиваем коктейль"
                     : state.stage() == ShakeState.Stage.EMPTY ? "Стакан пуст"
                     : "Коктейль готов, осталось " + percent + " процентов";
-            setContentDescription(description + (state.stage() == ShakeState.Stage.EMPTY ? "" : "; плавающих кусочков: " + food));
+            setContentDescription(description + (state.stage() == ShakeState.Stage.EMPTY ? "" : "; плавающих кусочков: " + food
+                    + "; жидкости: " + liquidPercent + " процентов; трубочка: " + decorations.straw().title
+                    + "; наклеек: " + decorations.stickers().size()));
         }
         invalidate();
     }
@@ -222,11 +235,11 @@ public final class PlayView extends View {
     private void updateJar() {
         float available = Math.max(150 * unit, getHeight() - makerTop - makerBottom);
         float availableWidth = Math.max(100 * unit, getWidth() - makerLeft - 18 * unit);
-        float totalHeight = Math.min(Math.min(410 * unit, available * .82f),
-                availableWidth * .75f / (shapeAspect * shapeHeight));
+        float totalHeight = Math.min(Math.min(520 * unit, available * .90f),
+                availableWidth * .78f / (shapeAspect * shapeHeight));
         float h = totalHeight * shapeHeight;
         float w = h * shapeAspect;
-        float top = makerTop + (available - totalHeight) * .50f;
+        float top = makerTop + (available - totalHeight) * .38f;
         float center = makerLeft + availableWidth / 2;
         jar.set(lerp(center - w / 2, 0, fullScreen), lerp(top, 0, fullScreen),
                 lerp(center + w / 2, getWidth(), fullScreen), lerp(top + h, getHeight(), fullScreen));
@@ -290,22 +303,24 @@ public final class PlayView extends View {
                 p.x = jar.centerX() + (random.nextFloat() - .5f) * jar.width() * .5f;
                 p.y = jar.centerY() + jar.height() * .2f;
                 p.radius = (15 + random.nextFloat() * 7) * unit;
-                p.life = Float.POSITIVE_INFINITY; p.entered = true;
+                p.life = Float.POSITIVE_INFINITY; p.entered = true; p.wet = true;
             }
         }
     }
 
     private void bodyPhysics(Particle p, float dt) {
         float d = depth(p.x, p.y);
-        float submerged = Math.max(0, Math.min(1, (d + p.radius) / (2 * p.radius)));
+        float submerged = visualLiquids.total() > 0 || state.stage() == ShakeState.Stage.READY
+                ? Math.max(0, Math.min(1, (d + p.radius) / (2 * p.radius))) : 0;
+        if (!p.entered && p.y >= jar.top + p.radius && insideX(p.x, p.y)) p.entered = true;
         float gx = nx * 1050 * unit, gy = ny * 1050 * unit;
         float density = p.ingredient == null ? .82f : p.ingredient.density();
         p.vx += gx * (1 - submerged / density) * dt;
         p.vy += gy * (1 - submerged / density) * dt;
         float drag = (float) Math.exp(-submerged * 4.5f * dt);
         p.vx *= drag; p.vy *= drag; p.spin *= (float) Math.exp(-submerged * dt);
-        if (submerged > .05f && !p.entered) {
-            p.entered = true;
+        if (submerged > .05f && !p.wet) {
+            p.wet = true; p.entered = true;
             if (p.ingredient != null && p.ingredient.soft()) p.squash = .65f;
             splash(p.x, p.y, p.color, 9);
             waveEnergy = Math.min(25 * unit, waveEnergy + 13 * unit);
@@ -477,8 +492,14 @@ public final class PlayView extends View {
             canvas.drawPath(foam, paint);
         }
         canvas.restore();
-        if (fullScreen < .99f) drawGlass(canvas);
+        if (fullScreen < .99f) {
+            strawArt.setStyle(decorations.straw());
+            strawArt.drawPipe(canvas, jar.centerX() + jar.width() * .22f, jar.top + jar.height() * .78f,
+                    jar.top - 66 * unit, 8 * unit, (int) (255 * (1 - fullScreen)));
+            drawGlass(canvas);
+        }
         drawParticles(canvas);
+        if (fullScreen < .99f) drawStickers(canvas);
         for (Pour pour : pours) if (pour.age >= 0) drawPour(canvas, pour);
         if (fullScreen > .8f && state.stage() == ShakeState.Stage.READY) {
             if (inputArmed && canSpill() && Math.abs(angle) > Math.toRadians(55)) drawSpill(canvas);
@@ -487,6 +508,35 @@ public final class PlayView extends View {
         if (state.stage() == ShakeState.Stage.EMPTY) {
             emoji(canvas, "😋", getWidth() / 2f, getHeight() * .34f, 105 * unit, 0);
         }
+    }
+
+    public void decorationsChanged() {
+        decorationPulse = 1;
+        for (GlassDecorations.Sticker sticker : decorations.stickers()) if (!stickerSprites.containsKey(sticker)) {
+            Bitmap bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+            Canvas target = new Canvas(bitmap);
+            Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
+            brush.setColor(Color.WHITE); brush.setTextAlign(Paint.Align.CENTER); brush.setTextSize(165);
+            target.drawText(sticker.emoji, 96, 96 - (brush.ascent() + brush.descent()) / 2, brush);
+            stickerSprites.put(sticker, bitmap);
+        }
+        invalidate();
+    }
+
+    private void drawStickers(Canvas canvas) {
+        canvas.save(); canvas.clipPath(container);
+        float size = Math.min(62 * unit, Math.min(jar.width() * .28f, jar.height() * .12f));
+        size *= 1 + decorationPulse * .16f;
+        for (GlassDecorations.Sticker sticker : decorations.stickers()) {
+            Bitmap bitmap = stickerSprites.get(sticker);
+            if (bitmap == null) continue;
+            float x = jar.centerX() + sticker.x * jar.width() * widthAt(sticker.depth, profile) / 2;
+            float y = jar.top + sticker.depth * jar.height();
+            fillPaint(alpha(Color.WHITE, (int) (255 * (1 - fullScreen)))); paint.setFilterBitmap(true);
+            scratch.set(x - size / 2, y - size / 2, x + size / 2, y + size / 2);
+            canvas.drawBitmap(bitmap, null, scratch, paint);
+        }
+        canvas.restore();
     }
 
     private void drawLayeredLiquid(Canvas canvas) {

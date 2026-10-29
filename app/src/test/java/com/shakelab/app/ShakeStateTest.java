@@ -6,6 +6,7 @@ import static org.junit.Assert.*;
 public class ShakeStateTest {
     private ShakeState ready() {
         ShakeState state = new ShakeState();
+        state.loadRecipe("MILK,STRAWBERRY,ICE_CREAM");
         assertTrue(state.startMixing());
         for (int i = 0; i < 26; i++) state.tick(.1f, 0);
         assertEquals(ShakeState.Stage.READY, state.stage());
@@ -13,7 +14,7 @@ public class ShakeStateTest {
     }
 
     @Test public void liquidsCanBeLayeredAndLastBaseCannotBeRemoved() {
-        ShakeState state = new ShakeState();
+        ShakeState state = new ShakeState(); state.add(Ingredient.MILK);
         assertTrue(state.toggle(Ingredient.OAT));
         assertTrue(state.contains(Ingredient.MILK));
         assertTrue(state.contains(Ingredient.OAT));
@@ -22,14 +23,32 @@ public class ShakeStateTest {
         assertEquals(1, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
     }
 
-    @Test public void recipeNeedsMoreThanJustBase() {
+    @Test public void fruitNeedsLiquidBeforeItCanBeMixed() {
         ShakeState state = new ShakeState();
-        state.loadRecipe("MILK");
-        assertFalse(state.startMixing());
-        state.toggle(Ingredient.MANGO);
+        state.add(Ingredient.MANGO);
+        assertFalse(state.canMix()); assertFalse(state.startMixing());
+        state.add(Ingredient.MILK);
         assertTrue(state.startMixing());
-        assertFalse(state.toggle(Ingredient.BANANA));
+        assertFalse(state.add(Ingredient.BANANA));
         assertFalse(state.startMixing());
+    }
+
+    @Test public void startupAndResetHaveNoAutomaticIngredients() {
+        ShakeState state = new ShakeState();
+        assertTrue(state.ingredients().isEmpty()); assertEquals(0, state.liquidLayers().total(), 0);
+        assertFalse(state.canMix()); assertFalse(state.startMixing());
+        state.add(Ingredient.MILK); state.add(Ingredient.STRAWBERRY); state.startMixing();
+        state.clear();
+        assertEquals(ShakeState.Stage.CREATE, state.stage()); assertTrue(state.ingredients().isEmpty());
+        assertEquals(0, state.liquidLayers().total(), 0); assertEquals("", state.cocktailName());
+    }
+
+    @Test public void aSingleLiquidCanBeMixedWithoutAddingAnythingElse() {
+        ShakeState state = new ShakeState(); state.add(Ingredient.BLUE_CURACAO);
+        assertTrue(state.canMix()); assertTrue(state.startMixing());
+        for (int i = 0; i < 26; i++) state.tick(.1f, 0);
+        assertEquals("BLUE_CURACAO", state.recipe());
+        assertEquals("Голубое море", state.cocktailName());
     }
 
     @Test public void ingredientsCannotExceedLimitEvenAfterBaseReplacement() {
@@ -42,7 +61,7 @@ public class ShakeStateTest {
     }
 
     @Test public void mixingDoesNotDrinkEvenWhenTilted() {
-        ShakeState state = new ShakeState();
+        ShakeState state = new ShakeState(); state.add(Ingredient.MILK);
         state.startMixing();
         for (int i = 0; i < 15; i++) state.tick(.1f, 120);
         assertEquals(ShakeState.Stage.MIXING, state.stage());
@@ -109,7 +128,7 @@ public class ShakeStateTest {
         assertEquals(10, state.ingredients().stream().filter(i -> i.group == Ingredient.Group.BASE).count());
         assertEquals(ShakeState.MAX_INGREDIENTS, state.ingredients().size());
         state.loadRecipe(null);
-        assertEquals("MILK", state.recipe());
+        assertEquals("", state.recipe());
     }
 
     @Test public void restorePreservesPartlyDrunkGlass() {
@@ -126,7 +145,7 @@ public class ShakeStateTest {
     }
 
     @Test public void titleAndColorRespondToFruitSelection() {
-        ShakeState state = new ShakeState();
+        ShakeState state = new ShakeState(); state.loadRecipe("MILK,STRAWBERRY,ICE_CREAM");
         int pink = state.color();
         state.toggle(Ingredient.STRAWBERRY);
         state.toggle(Ingredient.MANGO);

@@ -19,7 +19,7 @@ public class IngredientTest {
         assertTrue(state.startMixing());
     }
     @Test public void allLiquidTypesCoexistWithoutRemovingFruit() {
-        ShakeState state = new ShakeState();
+        ShakeState state = new ShakeState(); state.loadRecipe("MILK,STRAWBERRY");
         for (Ingredient liquid : Ingredient.values()) if (liquid.group == Ingredient.Group.BASE) {
             if (!state.contains(liquid)) assertTrue(state.toggle(liquid));
             assertTrue(state.contains(liquid));

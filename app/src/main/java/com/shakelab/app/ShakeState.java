@@ -18,12 +18,10 @@ public final class ShakeState {
     public static final float DRINK_THRESHOLD_DEGREES = 55f;
     public static final int MAX_INGREDIENTS = Ingredient.values().length;
 
-    public ShakeState() {
-        ingredients.add(Ingredient.MILK);
-        liquidLayers.add(Ingredient.MILK);
-        ingredients.add(Ingredient.STRAWBERRY);
-        ingredients.add(Ingredient.ICE_CREAM);
-    }
+    public ShakeState() { }
+
+    public void clear() { ingredients.clear(); liquidLayers.clear(); edit(); }
+    public boolean canMix() { return stage == Stage.CREATE && liquidLayers.total() > 0; }
 
     public List<Ingredient> ingredients() {
         return Collections.unmodifiableList(new ArrayList<>(ingredients));
@@ -59,7 +57,7 @@ public final class ShakeState {
     }
 
     public boolean startMixing() {
-        if (stage != Stage.CREATE || ingredients.size() < 2) return false;
+        if (!canMix()) return false;
         stage = Stage.MIXING;
         remaining = 1;
         mixElapsed = 0;
@@ -148,7 +146,6 @@ public final class ShakeState {
         if (recipe != null) for (String name : recipe.split(",")) {
             try { loaded.add(Ingredient.valueOf(name)); } catch (IllegalArgumentException ignored) { }
         }
-        if (loaded.stream().noneMatch(i -> i.group == Ingredient.Group.BASE)) loaded.add(Ingredient.MILK);
         ingredients.clear(); ingredients.addAll(loaded);
         liquidLayers.clear();
         for (Ingredient ingredient : ingredients) if (ingredient.group == Ingredient.Group.BASE) liquidLayers.add(ingredient);
