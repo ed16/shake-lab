@@ -16,10 +16,10 @@ bash scripts/build-apk.sh
 source scripts/env.sh
 apk=artifacts/shake-lab-debug.apk
 bash scripts/install.sh --apk "$apk" -s emulator-5554
-python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data
+python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data --output "$NEW_SMOKE_DIR"
 ```
 
-Сценарий **очищает данные только выбранной тестовой установки на эмуляторе**. Требуется явное согласие `--clear-debug-data`. До очистки проверяются эмулятор, пакет `com.shakelab.app.debug`, признак отладки и совпадение установленного APK с указанным файлом. На физическом телефоне сценарий не запускается. Для [проверки обновления](RELEASE.md) этот сценарий не используется. Проверяются пустой старт, свайпы карусели без случайного добавления, мгновенный выбор трубочек и наклеек, все формы стакана, кусочки на сухом дне, слои жидкостей, миксер, сохранение кусочков через 27 секунд, название, повтор, Android-датчики, пауза и раннее нажатие миксера. Скриншоты и `smoke-results.json` сохраняются в `artifacts/`.
+Сценарий **очищает данные только выбранной тестовой установки на эмуляторе**. Требуется явное согласие `--clear-debug-data`. До очистки проверяются эмулятор, пакет `com.shakelab.app.debug`, признак отладки и совпадение установленного APK с указанным файлом. На физическом телефоне сценарий не запускается. Для [проверки обновления](RELEASE.md) этот сценарий не используется. Проверяются пустой старт, свайпы карусели без случайного добавления, мгновенный выбор трубочек и наклеек, все формы стакана, кусочки на сухом дне, слои жидкостей, миксер, сохранение кусочков через 27 секунд, название, повтор, Android-датчики, пауза и раннее нажатие миксера. Скриншоты и `smoke-results.json` сохраняются в `NEW_SMOKE_DIR` (see below).
 
 ## На Pixel 9
 
@@ -37,3 +37,26 @@ python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data
 ## Границы проверки
 
 Эмулятор проверяет интерфейс и сигналы виртуального акселерометра. Плавность на физическом Pixel 9, реальное ощущение наклона и понятность для конкретного ребёнка проверяются на устройстве.
+
+## Disposable emulator and evidence
+
+Set `NEW_SMOKE_DIR` above to a new directory. Existing output directories are refused. Without `--output`, the suite creates a unique `artifacts/smoke-*` directory. This replaces the old flat `artifacts/` screenshot location. JSON now records success or failure, commit, version, APK/suite hashes, start time, duration and every passed check. Failures save a fresh `failure.png` and logcat when the emulator is reachable. Commands have 35-second timeouts and the suite has a ten-minute deadline. The 27-second retention check observes the pieces every two seconds and fails early if they disappear.
+
+To create and dispose of an isolated API 35 Pixel 9 automatically:
+
+```bash
+source scripts/env.sh
+bash scripts/build-apk.sh
+python3 scripts/run-emulator-smoke.py \
+  --apk app/build/outputs/apk/debug/app-debug.apk --output "$NEW_EMULATOR_DIR"
+```
+
+Install `emulator` and `system-images;android-35;default;arm64-v8a` on macOS ARM64, or the `x86_64` image on an x86_64 host. Allow hardware virtualization, port 5580 and at least 8 GiB of free disk. The script refuses an occupied emulator serial, bounds boot to 240 seconds and deletes only its temporary AVD. It retains `emulator.log`, `runner-results.json` and the `ui/` evidence directory.
+
+The `Android emulator smoke` workflow runs manually and on Mondays at 05:23 UTC. It uploads `emulator-smoke-evidence` on success or failure. Promotion requires all 45 checks from the exact reviewed commit with a clean tracked working tree, within seven days; see [the candidate gate](RELEASE.md#candidate-verification-and-signing-gate). A local run with uncommitted changes is useful during development but cannot pass the promotion gate.
+
+Run the gate regression tests without an SDK or signing key:
+
+```bash
+python3 -m unittest discover -s scripts/tests -v
+```

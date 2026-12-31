@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_HOME", ROOT / ".tooling/android-sdk"))
@@ -12,6 +13,79 @@ TOOLS = SDK / "build-tools/35.0.0"
 DEFAULT_APK = ROOT / "artifacts/shake-lab-debug.apk"
 RELEASE_ID = "com.shakelab.app"
 DEBUG_ID = RELEASE_ID + ".debug"
+ANDROID = "http://schemas.android.com/apk/res/android:"
+
+
+def xmltree(output):
+    """Read aapt2's packaged XML dump, retaining element nesting and namespaces."""
+    stack = []
+    root = None
+    for line in output.splitlines():
+        element = re.match(r"(\s*)E: (\S+)", line)
+        if element:
+            indent, name = element.groups()
+            while stack and stack[-1][0] >= len(indent):
+                stack.pop()
+            node = ET.Element(name)
+            if stack:
+                stack[-1][1].append(node)
+            elif root is None:
+                root = node
+            else:
+                raise ValueError("Multiple packaged XML roots")
+            stack.append((len(indent), node))
+        attribute = re.match(r'\s*A: (.*?)(?:\(0x[0-9a-f]+\))?=(.*)', line)
+        if attribute and stack:
+            name, value = attribute.groups()
+            if value.startswith('"'):
+                value = value.split('"', 2)[1]
+            stack[-1][1].set(name, value)
+    if root is None:
+        raise ValueError("No packaged XML found")
+    return root
+
+
+def packaged_xml(path, name):
+    return xmltree(subprocess.check_output(
+        [TOOLS / "aapt2", "dump", "xmltree", path, "--file", name], text=True, timeout=30))
+
+
+def check_manifest(root):
+    applications = root.findall("application")
+    if root.tag != "manifest" or root.get("package") != RELEASE_ID or len(applications) != 1:
+        raise ValueError("Expected one release application")
+    app = applications[0]
+    if (app.get(ANDROID + "debuggable", "false") != "false"
+            or app.get(ANDROID + "testOnly", "false") != "false"
+            or app.get(ANDROID + "allowBackup") != "false"
+            or app.get(ANDROID + "fullBackupContent") != "false"):
+        raise ValueError("Release debugging, test-only mode or backup policy changed")
+    permissions = {n.get(ANDROID + "name") for n in root if n.tag.startswith("uses-permission")}
+    if permissions != {"android.permission.VIBRATE"}:
+        raise ValueError(f"Permissions require review: {sorted(permissions, key=str)}")
+    exported = []
+    for node in app:
+        if node.tag not in {"activity", "activity-alias", "service", "receiver", "provider"}:
+            continue
+        # Fail closed for implicit exports, including legacy provider defaults.
+        value = node.get(ANDROID + "exported")
+        if value not in {"true", "false"}:
+            raise ValueError("Every component must explicitly declare exported")
+        if value == "true":
+            exported.append((node.tag, node.get(ANDROID + "name")))
+    if exported != [("activity", RELEASE_ID + ".MainActivity")]:
+        raise ValueError(f"Unexpected exported components: {exported}")
+    return sorted(permissions)
+
+
+def release_manifest(path):
+    apk = inspect(path)
+    if apk.debug or apk.package != RELEASE_ID:
+        raise ValueError("Expected a release APK")
+    permissions = check_manifest(packaged_xml(path, "AndroidManifest.xml"))
+    return {"package": apk.package, "version": apk.version, "versionCode": apk.code,
+            "permissions": permissions, "debuggable": False, "allowBackup": False,
+            "exported": [apk.activity]}
 
 
 @dataclass(frozen=True)
@@ -46,6 +120,7 @@ def debug_apk(path):
 
 
 def verify_release(path, expected, previous):
+    release_manifest(path)
     apk = inspect(path)
     if apk.package != RELEASE_ID or apk.debug or apk.code <= previous:
         raise ValueError("Expected a non-debuggable Shake Lab release with a higher version code")

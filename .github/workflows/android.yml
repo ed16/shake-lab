@@ -2,6 +2,7 @@ name: Android APK
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -33,9 +34,21 @@ jobs:
           cmdline-tools-version: '13114758'
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
+      - name: Test verification gates
+        run: python3 -m unittest discover -s scripts/tests -v
       - name: Test, lint and assemble
         run: bash scripts/build-apk.sh --build-cache
-      - name: Verify release builds and repeat debug signing
+      - name: Verify release artifact
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          source scripts/env.sh
+          ./gradlew :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+          python3 scripts/check-release.py app/build/outputs/apk/release/app-release-unsigned.apk > app/build/reports/release-manifest.json
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            python3 scripts/release-candidate.py --check-tag "${GITHUB_REF#refs/tags/}"
+          fi
+      - name: Repeat debug signing
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
@@ -45,14 +58,11 @@ jobs:
               grep -F 'Signer #1 certificate SHA-256 digest:'
           }
           first=$(signer artifacts/shake-lab-debug.apk)
-          release=(:app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease)
-          ./gradlew "${release[@]}"
           # Force APK packaging even when every input is unchanged.
           mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/first-debug.apk"
           ./gradlew --offline --profile :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
           second=$(signer app/build/outputs/apk/debug/app-debug.apk)
           test "$first" = "$second"
-          ./gradlew --offline "${release[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shake-lab-debug-apk
@@ -63,3 +73,11 @@ jobs:
         with:
           name: android-reports
           path: app/build/reports/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request' && success()
+        with:
+          name: shake-lab-unsigned-release
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

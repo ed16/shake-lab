@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Picture-first UI, liquid and sensor checks on a disposable emulator. Clears app data."""
 import argparse
+import hashlib
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
 import subprocess
 import struct
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -19,19 +22,41 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial")
 parser.add_argument("--apk", type=Path, default=DEFAULT_APK)
 parser.add_argument("--clear-debug-data", action="store_true", required=True)
+parser.add_argument("--output", type=Path, help="New output directory; existing directories are refused")
 args = parser.parse_args()
 SERIAL = args.serial
 if not re.fullmatch(r"emulator-[0-9]+", SERIAL):
     sys.exit("Only an explicit emulator serial is allowed.")
-APK = debug_apk(args.apk)
 ADB = SDK / "platform-tools/adb"
-ARTIFACTS = ROOT / "artifacts"
-ARTIFACTS.mkdir(exist_ok=True)
+if args.output:
+    ARTIFACTS = args.output.resolve()
+    ARTIFACTS.mkdir(parents=True, exist_ok=False)
+else:
+    (ROOT / "artifacts").mkdir(exist_ok=True)
+    ARTIFACTS = Path(tempfile.mkdtemp(prefix="smoke-", dir=ROOT / "artifacts"))
+STARTED = time.monotonic()
+DEADLINE = STARTED + 600
+STARTED_AT = datetime.now(timezone.utc).isoformat()
 passed = []
 
 
 def adb(*args):
-    return subprocess.check_output([ADB, "-s", SERIAL, *args], timeout=35)
+    return subprocess.check_output([ADB, "-s", SERIAL, *args], timeout=max(.1, min(35, DEADLINE - time.monotonic())))
+
+
+def sleep(seconds):
+    if time.monotonic() + seconds > DEADLINE:
+        raise TimeoutError("Smoke suite exceeded its 10-minute deadline")
+    time.sleep(seconds)
+
+
+def wait_until(predicate, name, timeout=12):
+    end = min(DEADLINE, time.monotonic() + timeout)
+    while time.monotonic() < end:
+        if predicate():
+            return
+        sleep(.25)
+    raise AssertionError("Timed out: " + name)
 
 
 def dump():
@@ -56,7 +81,7 @@ def find(label=None, contains=None, tree=None):
 def tap(box):
     x1, y1, x2, y2 = box
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-    time.sleep(.12)
+    sleep(.12)
 
 
 def click(label):
@@ -127,15 +152,17 @@ def carousel_swipe(forward=True, tree=None):
     target = find(contains="Карусель:", tree=tree)
     assert target, "Не найдена карусель"
     x1, y1, x2, y2 = target[1]
-    left, right, y = x1 + 30, x2 - 30, (y1 + y2) // 2
+    # Overlap successive views and avoid a fast fling skipping whole cards.
+    middle, distance = (x1 + x2) // 2, int((x2 - x1) * .28)
+    left, right, y = middle - distance, middle + distance, (y1 + y2) // 2
     start, end = (right, left) if forward else (left, right)
-    adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "420")
-    time.sleep(.3)
+    adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "700")
+    sleep(.3)
 
 
 def reveal(label, apply=True):
     forward, previous = True, None
-    for _ in range(14):
+    for _ in range(24):
         tree = dump()
         carousel = find(contains="Карусель:", tree=tree)
         assert carousel, "Не найдена карусель"
@@ -147,7 +174,7 @@ def reveal(label, apply=True):
             return target
         if target:
             forward = (target[1][0] + target[1][2]) > (carousel[1][0] + carousel[1][2])
-        signature = tuple(n.attrib.get("content-desc", "") for n in tree.iter("node")
+        signature = tuple((n.attrib.get("content-desc", ""), n.attrib.get("bounds", "")) for n in tree.iter("node")
                           if n.attrib.get("class") == "android.widget.Button" and n.attrib.get("bounds") != "[0,0][0,0]")
         if signature == previous:
             forward = not forward
@@ -170,164 +197,194 @@ def check_queued_pours():
         tap(orange)
     tap(mix)
     check(find(label="Доливаем жидкости"), "Раннее нажатие миксера дожидается очереди наливания")
-    time.sleep(8)
+    wait_until(lambda: find(label="Название коктейля: Апельсиновое сияние"), "queued pours")
     check(find(label="Название коктейля: Апельсиновое сияние") and fullness() == 100,
           "После последней порции миксер автоматически смешивает напиток")
 
 
-if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
-    sys.exit("Expected an Android emulator.")
-user = adb("shell", "am", "get-current-user").decode().strip()
-if not user.isdecimal():
-    sys.exit("Unknown Android user.")
-paths = adb("shell", "pm", "path", "--user", user, APK.package).decode().splitlines()
-if len(paths) != 1 or not re.fullmatch(r"package:/data/app/[A-Za-z0-9_./=~+-]+/base.apk", paths[0]):
-    sys.exit("Expected one installed debug APK.")
-installed = adb("exec-out", "cat", paths[0][len("package:"):])
-if installed != args.apk.read_bytes():
-    sys.exit("Installed APK differs from the selected debug build.")
-adb("logcat", "-b", "crash", "-c")
-if adb("shell", "pm", "clear", "--user", user, APK.package).strip() != b"Success":
-    sys.exit("Could not clear the selected debug installation.")
-acceleration("0:9.81:0")
-adb("shell", "am", "start", "-n", APK.component)
-time.sleep(1)
-for label in ["Got it", "Понятно", "ОК"]:
-    target = find(label=label)
-    if target:
-        tap(target[1])
-        break
+def run():
+    if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
+        sys.exit("Expected an Android emulator.")
+    user = adb("shell", "am", "get-current-user").decode().strip()
+    if not user.isdecimal():
+        sys.exit("Unknown Android user.")
+    paths = adb("shell", "pm", "path", "--user", user, APK.package).decode().splitlines()
+    if len(paths) != 1 or not re.fullmatch(r"package:/data/app/[A-Za-z0-9_./=~+-]+/base.apk", paths[0]):
+        sys.exit("Expected one installed debug APK.")
+    installed = adb("exec-out", "cat", paths[0][len("package:"):])
+    if installed != args.apk.read_bytes():
+        sys.exit("Installed APK differs from the selected debug build.")
+    adb("logcat", "-b", "crash", "-c")
+    if adb("shell", "pm", "clear", "--user", user, APK.package).strip() != b"Success":
+        sys.exit("Could not clear the selected debug installation.")
+    acceleration("0:9.81:0")
+    adb("shell", "am", "start", "-n", APK.component)
+    sleep(1)
+    for label in ["Got it", "Понятно", "ОК"]:
+        target = find(label=label)
+        if target:
+            tap(target[1])
+            break
 
-tree = dump()
-categories = ["Выбрать стакан", "Жидкости и соки", "Фрукты и ягоды", "Мороженое и добавки", "Сладости", "Выбрать трубочку", "Наклейки на стакан"]
-rail = [find(label=label, tree=tree) for label in categories]
-check(all(rail) and len({item[1][0] for item in rail}) == 1, "Семь категорий выровнены вертикально слева")
-check(find(contains="Пустой стакан для коктейля", tree=tree) and food_count() == 0, "Игра начинается с пустого стакана без ингредиентов")
-check(find(label="Смешать и пить", tree=tree)[0]["enabled"] == "false", "В пустом стакане миксер недоступен")
-check(not find(label="Закрыть меню", tree=tree) and not find(label="Следующие ингредиенты", tree=tree), "Нет всплывающего меню, крестика и кнопок страниц")
-carousel = find(contains="Карусель:", tree=tree)
-check(carousel and carousel[1][1] > rail[-1][1][3], "Карусель находится снизу и не перекрывает стакан")
-screenshot("carousel-01-empty-tall.png")
-carousel_swipe(True)
-check(not find(label="Добавить: Клубника") and food_count() == 0, "Свайп пальцем листает картинки и не добавляет ингредиент")
-carousel_swipe(False)
-click("Выбрать трубочку")
-reveal("Трубочка: Розовая")
-check("трубочка: Розовая" in world_description(), "Выбор сразу добавляет розовую трубочку на стакан")
-screenshot("carousel-02-pink-straw.png")
-reveal("Трубочка: Спираль")
-check("трубочка: Спираль" in world_description(), "Прокрутка открывает спиральную трубочку и сразу заменяет прежнюю")
-screenshot("carousel-03-spiral-straw.png")
-reveal("Трубочка: Без трубочки")
-check("трубочка: Без трубочки" in world_description(), "Трубочку можно убрать одним нажатием")
-reveal("Трубочка: Радужная")
-click("Наклейки на стакан")
-reveal("Наклейка: Звезда")
-reveal("Наклейка: Сердечко")
-check("наклеек: 2" in world_description(), "На стакан одновременно наклеиваются несколько наклеек")
-reveal("Наклейка: Звезда")
-check("наклеек: 1" in world_description(), "Повторное нажатие снимает только выбранную наклейку")
-reveal("Наклейка: Бабочка")
-check("наклеек: 2" in world_description(), "Карусель открывает дальние наклейки")
-reveal("Убрать наклейки")
-check("наклеек: 0" in world_description() and "трубочка: Радужная" in world_description(), "Губка снимает наклейки и сохраняет трубочку")
-reveal("Наклейка: Звезда")
-reveal("Наклейка: Сердечко")
-click("Выбрать стакан")
-for shape in ["Круглый стакан", "Кружка", "Бокал", "Высокий стакан"]:
-    reveal("Форма: " + shape)
-    check(find(label="Форма: " + shape)[0]["selected"] == "true", "Форма применяется сразу: " + shape)
-    time.sleep(.5)
-    screenshot("carousel-shape-" + {"Круглый стакан":"round", "Кружка":"mug", "Бокал":"goblet", "Высокий стакан":"tall"}[shape] + ".png")
-check("наклеек: 2" in world_description() and "трубочка: Радужная" in world_description(), "Украшения сохраняются при смене формы")
-click("Фрукты и ягоды")
-reveal("Добавить: Клубника")
-time.sleep(2)
-check(food_count() >= 8 and "жидкости: 0 процентов" in world_description(), "Кусочки остаются в сухом стакане без появления жидкости")
-check(find(label="Смешать и пить")[0]["enabled"] == "false", "Одни фрукты не включают миксер без жидкости")
-screenshot("carousel-04-dry-fruit.png")
-click("Начать заново")
-check(food_count() == 0 and "жидкости: 0 процентов" in world_description(), "Сброс снова оставляет стакан пустым")
-click("Жидкости и соки")
-reveal("Добавить: Молоко")
-reveal("Добавить: Апельсиновый сок")
-reveal("Добавить: Блю кюрасао")
-time.sleep(3)
-check(ordered_liquid_colors(), "Молоко, сок и синий сироп сохраняют отдельные слои")
-check(find(contains="Карусель:"), "Карусель остаётся доступной после добавления")
-screenshot("carousel-05-layered-decorated.png")
-click("Фрукты и ягоды")
-reveal("Добавить: Дыня", apply=False)
-check(find(label="Добавить: Дыня"), "Прокрутка открывает все новые фрукты до конца списка")
-reveal("Добавить: Ананас")
-reveal("Добавить: Лайм")
-click("Сладости")
-reveal("Добавить: Желатинки")
-reveal("Добавить: Маршмеллоу")
-time.sleep(2)
-tree = dump()
-check(not any(re.search(r"[А-Яа-яA-Za-z]", n.attrib.get("text", "")) for n in tree.iter("node")), "Приготовление по-прежнему не требует чтения")
-check(not find(contains="Название коктейля:", tree=tree), "Название скрыто до смешивания")
-before_mix = food_count()
-check(before_mix >= 20, "Добавленные кусочки находятся в стакане")
-click("Смешать и пить")
-time.sleep(.5)
-screenshot("carousel-06-mixing.png")
-time.sleep(3)
-check(fullness() == 100, "Миксер открывает полноэкранный напиток")
-expected_name = "Ананасово-лаймовое море"
-check(find(label="Название коктейля: " + expected_name), "После смешивания появляется название по составу")
-check(food_count() == before_mix, "Все кусочки сохранились после смешивания")
-time.sleep(27)
-check(food_count() == before_mix, "Кусочки продолжают плавать через 27 секунд")
-check(opaque_liquid_across_screen() and not find(contains="Карусель:"), "При питье жидкость занимает весь экран, карусель скрыта")
-check(not ordered_liquid_colors(), "Миксер полностью объединяет цвета слоёв")
-screenshot("carousel-07-fullscreen.png")
-right = find(label="Удерживать: наклон вправо")[1]
-x, y = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
-hold = subprocess.Popen([ADB, "-s", SERIAL, "shell", "input", "swipe", str(x), str(y), str(x), str(y), "6200"])
-time.sleep(1.8)
-screenshot("carousel-08-drinking.png")
-hold.wait(timeout=14)
-time.sleep(.3)
-check(find(label="Стакан пуст") and not find(contains="Название коктейля:"), "После выпивания стакан пуст и название исчезает")
-click("Ещё стакан")
-time.sleep(1)
-check(fullness() == 100 and food_count() > 0 and find(label="Название коктейля: " + expected_name), "Повтор сохраняет состав, кусочки и название")
-click("Вернуться к ингредиентам")
-check(food_count() == 0 and "жидкости: 0 процентов" in world_description(), "Возврат к приготовлению открывает пустой стакан")
-check("наклеек: 2" in world_description() and "трубочка: Радужная" in world_description(), "Трубочка и наклейки остаются на стакане после питья")
+    tree = dump()
+    categories = ["Выбрать стакан", "Жидкости и соки", "Фрукты и ягоды", "Мороженое и добавки", "Сладости", "Выбрать трубочку", "Наклейки на стакан"]
+    rail = [find(label=label, tree=tree) for label in categories]
+    check(all(rail) and len({item[1][0] for item in rail}) == 1, "Семь категорий выровнены вертикально слева")
+    check(find(contains="Пустой стакан для коктейля", tree=tree) and food_count() == 0, "Игра начинается с пустого стакана без ингредиентов")
+    check(find(label="Смешать и пить", tree=tree)[0]["enabled"] == "false", "В пустом стакане миксер недоступен")
+    check(not find(label="Закрыть меню", tree=tree) and not find(label="Следующие ингредиенты", tree=tree), "Нет всплывающего меню, крестика и кнопок страниц")
+    carousel = find(contains="Карусель:", tree=tree)
+    check(carousel and carousel[1][1] > rail[-1][1][3], "Карусель находится снизу и не перекрывает стакан")
+    screenshot("carousel-01-empty-tall.png")
+    carousel_swipe(True)
+    check(not find(label="Добавить: Клубника") and food_count() == 0, "Свайп пальцем листает картинки и не добавляет ингредиент")
+    carousel_swipe(False)
+    click("Выбрать трубочку")
+    reveal("Трубочка: Розовая")
+    check("трубочка: Розовая" in world_description(), "Выбор сразу добавляет розовую трубочку на стакан")
+    screenshot("carousel-02-pink-straw.png")
+    reveal("Трубочка: Спираль")
+    check("трубочка: Спираль" in world_description(), "Прокрутка открывает спиральную трубочку и сразу заменяет прежнюю")
+    screenshot("carousel-03-spiral-straw.png")
+    reveal("Трубочка: Без трубочки")
+    check("трубочка: Без трубочки" in world_description(), "Трубочку можно убрать одним нажатием")
+    reveal("Трубочка: Радужная")
+    click("Наклейки на стакан")
+    reveal("Наклейка: Звезда")
+    reveal("Наклейка: Сердечко")
+    check("наклеек: 2" in world_description(), "На стакан одновременно наклеиваются несколько наклеек")
+    reveal("Наклейка: Звезда")
+    check("наклеек: 1" in world_description(), "Повторное нажатие снимает только выбранную наклейку")
+    reveal("Наклейка: Бабочка")
+    check("наклеек: 2" in world_description(), "Карусель открывает дальние наклейки")
+    reveal("Убрать наклейки")
+    check("наклеек: 0" in world_description() and "трубочка: Радужная" in world_description(), "Губка снимает наклейки и сохраняет трубочку")
+    reveal("Наклейка: Звезда")
+    reveal("Наклейка: Сердечко")
+    click("Выбрать стакан")
+    for shape in ["Круглый стакан", "Кружка", "Бокал", "Высокий стакан"]:
+        reveal("Форма: " + shape)
+        check(find(label="Форма: " + shape)[0]["selected"] == "true", "Форма применяется сразу: " + shape)
+        sleep(.5)
+        screenshot("carousel-shape-" + {"Круглый стакан":"round", "Кружка":"mug", "Бокал":"goblet", "Высокий стакан":"tall"}[shape] + ".png")
+    check("наклеек: 2" in world_description() and "трубочка: Радужная" in world_description(), "Украшения сохраняются при смене формы")
+    click("Фрукты и ягоды")
+    reveal("Добавить: Клубника")
+    sleep(2)
+    check(food_count() >= 8 and "жидкости: 0 процентов" in world_description(), "Кусочки остаются в сухом стакане без появления жидкости")
+    check(find(label="Смешать и пить")[0]["enabled"] == "false", "Одни фрукты не включают миксер без жидкости")
+    screenshot("carousel-04-dry-fruit.png")
+    click("Начать заново")
+    check(food_count() == 0 and "жидкости: 0 процентов" in world_description(), "Сброс снова оставляет стакан пустым")
+    click("Жидкости и соки")
+    reveal("Добавить: Молоко")
+    reveal("Добавить: Апельсиновый сок")
+    reveal("Добавить: Блю кюрасао")
+    sleep(3)
+    check(ordered_liquid_colors(), "Молоко, сок и синий сироп сохраняют отдельные слои")
+    check(find(contains="Карусель:"), "Карусель остаётся доступной после добавления")
+    screenshot("carousel-05-layered-decorated.png")
+    click("Фрукты и ягоды")
+    reveal("Добавить: Дыня", apply=False)
+    check(find(label="Добавить: Дыня"), "Прокрутка открывает все новые фрукты до конца списка")
+    reveal("Добавить: Ананас")
+    reveal("Добавить: Лайм")
+    click("Сладости")
+    reveal("Добавить: Желатинки")
+    reveal("Добавить: Маршмеллоу")
+    sleep(2)
+    tree = dump()
+    check(not any(re.search(r"[А-Яа-яA-Za-z]", n.attrib.get("text", "")) for n in tree.iter("node")), "Приготовление по-прежнему не требует чтения")
+    check(not find(contains="Название коктейля:", tree=tree), "Название скрыто до смешивания")
+    before_mix = food_count()
+    check(before_mix >= 20, "Добавленные кусочки находятся в стакане")
+    click("Смешать и пить")
+    sleep(.5)
+    screenshot("carousel-06-mixing.png")
+    sleep(3)
+    check(fullness() == 100, "Миксер открывает полноэкранный напиток")
+    expected_name = "Ананасово-лаймовое море"
+    check(find(label="Название коктейля: " + expected_name), "После смешивания появляется название по составу")
+    check(food_count() == before_mix, "Все кусочки сохранились после смешивания")
+    retention_end = time.monotonic() + 27
+    while time.monotonic() < retention_end:
+        sleep(min(2, retention_end - time.monotonic()))
+        if food_count() != before_mix:
+            raise AssertionError("Pieces disappeared during the 27-second retention check")
+    check(food_count() == before_mix, "Кусочки продолжают плавать через 27 секунд")
+    check(opaque_liquid_across_screen() and not find(contains="Карусель:"), "При питье жидкость занимает весь экран, карусель скрыта")
+    check(not ordered_liquid_colors(), "Миксер полностью объединяет цвета слоёв")
+    screenshot("carousel-07-fullscreen.png")
+    right = find(label="Удерживать: наклон вправо")[1]
+    x, y = (right[0] + right[2]) // 2, (right[1] + right[3]) // 2
+    hold = subprocess.Popen([ADB, "-s", SERIAL, "shell", "input", "swipe", str(x), str(y), str(x), str(y), "6200"])
+    sleep(1.8)
+    screenshot("carousel-08-drinking.png")
+    hold.wait(timeout=14)
+    sleep(.3)
+    check(find(label="Стакан пуст") and not find(contains="Название коктейля:"), "После выпивания стакан пуст и название исчезает")
+    click("Ещё стакан")
+    sleep(1)
+    check(fullness() == 100 and food_count() > 0 and find(label="Название коктейля: " + expected_name), "Повтор сохраняет состав, кусочки и название")
+    click("Вернуться к ингредиентам")
+    check(food_count() == 0 and "жидкости: 0 процентов" in world_description(), "Возврат к приготовлению открывает пустой стакан")
+    check("наклеек: 2" in world_description() and "трубочка: Радужная" in world_description(), "Трубочка и наклейки остаются на стакане после питья")
 
-acceleration("0:0:9.81")
-click("Жидкости и соки")
-reveal("Добавить: Молоко")
-click("Фрукты и ягоды")
-reveal("Добавить: Манго")
-click("Смешать и пить")
-time.sleep(5)
-check(fullness() == 100, "Лежащий телефон ждёт первого вертикального положения")
-acceleration("0:9.81:0")
-time.sleep(1.5)
-acceleration("-9.81:0:0")
-time.sleep(1.7)
-acceleration("0:9.81:0")
-time.sleep(2)
-partial = fullness()
-check(0 < partial < 100, "Физический датчик наклона расходует жидкость")
-time.sleep(1)
-check(fullness() == partial and find(label="Название коктейля: Манговое чудо"), "Возврат вертикально останавливает питьё и сохраняет название")
-adb("shell", "input", "keyevent", "KEYCODE_HOME")
-time.sleep(2)
-adb("shell", "am", "start", "-f", "0x10200000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", APK.component)
-time.sleep(1)
-check(fullness() == partial, "В фоне симуляция стоит на паузе")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-check(find(contains="Карусель:"), "Системная кнопка назад возвращает к приготовлению")
-check_queued_pours()
-crashes = adb("logcat", "-d", "-b", "crash").decode()
-check(not re.search(r"Process: " + re.escape(APK.package) + r"(?=,|\s|$)", crashes),
-      "Падений приложения нет")
-result = {"passed": passed, "serial": SERIAL, "version": APK.version,
-          "package": APK.package, "versionCode": APK.code}
-(ARTIFACTS / "smoke-results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
-print(f"Готово: {len(passed)} проверок; скриншоты в {ARTIFACTS}", flush=True)
+    acceleration("0:0:9.81")
+    click("Жидкости и соки")
+    reveal("Добавить: Молоко")
+    click("Фрукты и ягоды")
+    reveal("Добавить: Манго")
+    click("Смешать и пить")
+    sleep(5)
+    check(fullness() == 100, "Лежащий телефон ждёт первого вертикального положения")
+    acceleration("0:9.81:0")
+    sleep(1.5)
+    acceleration("-9.81:0:0")
+    sleep(1.7)
+    acceleration("0:9.81:0")
+    sleep(2)
+    partial = fullness()
+    check(0 < partial < 100, "Физический датчик наклона расходует жидкость")
+    sleep(1)
+    check(fullness() == partial and find(label="Название коктейля: Манговое чудо"), "Возврат вертикально останавливает питьё и сохраняет название")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    sleep(2)
+    adb("shell", "am", "start", "-f", "0x10200000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", APK.component)
+    sleep(1)
+    check(fullness() == partial, "В фоне симуляция стоит на паузе")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    check(find(contains="Карусель:"), "Системная кнопка назад возвращает к приготовлению")
+    check_queued_pours()
+    crashes = adb("logcat", "-d", "-b", "crash").decode()
+    check(not re.search(r"Process: " + re.escape(APK.package) + r"(?=,|\s|$)", crashes),
+          "Падений приложения нет")
+
+
+result = {"status": "failed", "passed": passed, "serial": SERIAL,
+          "startedAt": STARTED_AT, "suiteSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+try:
+    APK = debug_apk(args.apk)
+    result.update(version=APK.version, package=APK.package, versionCode=APK.code,
+                  apkSha256=hashlib.sha256(args.apk.read_bytes()).hexdigest(),
+                  commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip(),
+                  trackedClean=not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, timeout=10).strip())
+    run()
+    result["status"] = "passed"
+except BaseException as error:
+    result["error"] = str(error)
+    # Each command is bounded independently even after the suite deadline.
+    for name, command in [
+        ("failure.png", ["exec-out", "screencap", "-p"]),
+        ("failure-logcat.txt", ["logcat", "-d", "-t", "1000"]),
+    ]:
+        try:
+            data = subprocess.check_output([ADB, "-s", SERIAL, *command], timeout=10)
+            (ARTIFACTS / name).write_bytes(data)
+        except (OSError, subprocess.SubprocessError) as capture_error:
+            result.setdefault("captureErrors", []).append(str(capture_error))
+    raise
+finally:
+    result["durationSeconds"] = round(time.monotonic() - STARTED, 2)
+    (ARTIFACTS / "smoke-results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+    print(f"Smoke evidence: {ARTIFACTS}", flush=True)
