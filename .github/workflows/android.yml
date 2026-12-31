@@ -36,7 +36,7 @@ jobs:
         with:
           gradle-home-cache-strict-match: true
           cache-write-only: ${{ inputs.scenario == 'seed' && github.ref == 'refs/heads/ci/shake-d-20261231' && github.actor == 'ed16' }}
-          cache-read-only: true
+          cache-read-only: ${{ inputs.scenario != 'seed' || github.ref != 'refs/heads/ci/shake-d-20261231' || github.actor != 'ed16' }}
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
