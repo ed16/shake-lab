@@ -4,23 +4,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      scenario:
-        type: choice
-        options: [seed, warm, edit]
-        required: true
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        cache: [offtrial, ontrial]
     concurrency:
-      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ matrix.cache }}
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     env:
       GRADLE_USER_HOME: ${{ github.workspace }}/.tooling/gradle-user
@@ -34,9 +25,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-home-cache-strict-match: true
-          cache-write-only: ${{ inputs.scenario == 'seed' && github.ref == 'refs/heads/ci/shake-d-20261231' && github.actor == 'ed16' }}
-          cache-read-only: ${{ inputs.scenario != 'seed' || github.ref != 'refs/heads/ci/shake-d-20261231' || github.actor != 'ed16' }}
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -44,18 +33,33 @@ jobs:
           cmdline-tools-version: '13114758'
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
-      - name: Simulate source edit
-        if: inputs.scenario == 'edit'
-        run: sed -i 's/setDuration(2400)/setDuration(2401)/' app/src/main/java/com/shakelab/app/MainActivity.java
       - name: Test, lint and assemble
-        run: bash scripts/build-apk.sh ${{ matrix.cache == 'ontrial' && '--build-cache' || '--no-build-cache' }}
+        run: bash scripts/build-apk.sh
+      - name: Verify release builds and repeat debug signing
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          source scripts/env.sh
+          signer() {
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$1" |
+              grep -F 'Signer #1 certificate SHA-256 digest:'
+          }
+          first=$(signer artifacts/shake-lab-debug.apk)
+          release=(:app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease)
+          ./gradlew "${release[@]}"
+          # Force APK packaging even when every input is unchanged.
+          mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/first-debug.apk"
+          ./gradlew --offline --profile :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+          second=$(signer app/build/outputs/apk/debug/app-debug.apk)
+          test "$first" = "$second"
+          ./gradlew --offline "${release[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: shake-lab-debug-apk-${{ matrix.cache }}
+          name: shake-lab-debug-apk
           path: artifacts/shake-lab-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-reports-${{ matrix.cache }}
+          name: android-reports
           path: app/build/reports/
