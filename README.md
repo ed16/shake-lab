@@ -113,7 +113,9 @@ bash -c 'source scripts/env.sh; adb logcat -s AndroidRuntime'
 
 HTML-отчёты: `app/build/reports/tests/testDebugUnitTest/index.html`, `app/build/reports/lint-results-debug.html`.
 
-GitHub Actions (`.github/workflows/android.yml`) при push явно устанавливает Android SDK и Command Line Tools, проверяет проект и сохраняет debug APK как артефакт запуска. Сборка не зависит от наличия SDK в образе runner. Скрипт локальной сборки ничего не отправляет в GitHub.
+GitHub Actions (`.github/workflows/android.yml`) запускает проверку при создании и обновлении PR, при push в `main` и вручную. Для ветки без PR используй ручной запуск. При обновлении PR предыдущая проверка этого PR отменяется. Лимит задания — 15 минут.
+
+CI явно устанавливает Android SDK и Command Line Tools. Тесты, Lint и сборка debug выполняются одной командой `bash scripts/build-apk.sh --build-cache`. Только push в `main` может записывать общий кеш Gradle. При успехе сохраняется APK, при ошибках тестов или Lint остаются отчёты `android-reports`. Скрипт локальной сборки ничего не отправляет в GitHub.
 
 Ручной запуск Android APK в Actions дополнительно проверяет тесты и Lint для release, дважды собирает неподписанные APK и AAB и сравнивает сертификаты двух сборок debug.
 
