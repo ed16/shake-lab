@@ -1,0 +1,25 @@
+gradlew
+  s_1bb6549b377ccc::t_20819ccdc27d3b 89,117,208,216
+gradle/wrapper/gradle-wrapper.properties
+  s_1bb6549b377ccc::t_20819ccdc27d3b 3-4
+README.md
+  s_1bb6549b377ccc::t_20819ccdc27d3b 126
+gradlew.bat
+  s_1bb6549b377ccc::t_20819ccdc27d3b 73,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a5ab44db5d410433289fa15ebe827eed4f6273a0",
+  "prompts": {},
+  "sessions": {
+    "s_1bb6549b377ccc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cc94-7e94-7f73-a433-271ce6cbc420",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
