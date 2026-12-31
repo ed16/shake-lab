@@ -1,0 +1,25 @@
+.github/workflows/android.yml
+  s_1bb6549b377ccc::t_97dafcba2f775a 37
+  s_1bb6549b377ccc::t_ea407707e64f3b 4,12-15,27-28
+README.md
+  s_1bb6549b377ccc::t_f60743289a4e9f 116-118
+docs/ENGINEERING_PLAN.md
+  s_1bb6549b377ccc::t_f60743289a4e9f 15-16,81-97
+  s_1bb6549b377ccc::t_4f992f4cd9fb80 13,98-99,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "35ef654626c7e456a18c1c7f8f359b6aa4e31e01",
+  "prompts": {},
+  "sessions": {
+    "s_1bb6549b377ccc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cc94-7e94-7f73-a433-271ce6cbc420",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
