@@ -1,0 +1,28 @@
+docs/PLAN.md
+  s_35d5d72be770fc::t_f5e74ded98d743 38-43
+README.md
+  s_35d5d72be770fc::t_f5e74ded98d743 23-24
+docs/ENGINEERING_PLAN.md
+  s_35d5d72be770fc::t_b4b54b5c3126cd 5,7-8,30,40,42,86
+  s_35d5d72be770fc::t_7cf6e7da5e45b9 27,33,44,50,56,63,67
+  s_35d5d72be770fc::t_3b95ca62e052fa 1-4,6,9-26,28-29,31-32,34-39,41,43,45-49,51-55,57-62,64-66,68-85,87-96
+docs/AUTO_UPDATE.md
+  s_35d5d72be770fc::t_b4b54b5c3126cd 3,26
+  s_35d5d72be770fc::t_f5e74ded98d743 1-2,4-25,27-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f02e118eecdb86dd04a714fb71895b39885eddef",
+  "prompts": {},
+  "sessions": {
+    "s_35d5d72be770fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cc8a-667b-72a2-9775-7dfa38f62819",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
