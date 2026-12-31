@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Picture-first UI, liquid and sensor checks on a disposable emulator. Clears app data."""
+import argparse
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -10,11 +10,21 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parent.parent
-SERIAL = sys.argv[1] if len(sys.argv) > 1 else "emulator-5554"
-if not SERIAL.startswith("emulator-"):
-    sys.exit("Тест очищает данные и разрешён только на эмуляторе (emulator-…).")
-ADB = os.environ.get("ANDROID_HOME", str(ROOT / ".tooling/android-sdk")) + "/platform-tools/adb"
+from apk import DEFAULT_APK, ROOT, SDK, debug_apk
+
+
+if not __debug__:
+    sys.exit("Run without Python optimization so all checks are active.")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("serial")
+parser.add_argument("--apk", type=Path, default=DEFAULT_APK)
+parser.add_argument("--clear-debug-data", action="store_true", required=True)
+args = parser.parse_args()
+SERIAL = args.serial
+if not re.fullmatch(r"emulator-[0-9]+", SERIAL):
+    sys.exit("Only an explicit emulator serial is allowed.")
+APK = debug_apk(args.apk)
+ADB = SDK / "platform-tools/adb"
 ARTIFACTS = ROOT / "artifacts"
 ARTIFACTS.mkdir(exist_ok=True)
 passed = []
@@ -165,11 +175,22 @@ def check_queued_pours():
           "После последней порции миксер автоматически смешивает напиток")
 
 
-adb("get-state")
+if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
+    sys.exit("Expected an Android emulator.")
+user = adb("shell", "am", "get-current-user").decode().strip()
+if not user.isdecimal():
+    sys.exit("Unknown Android user.")
+paths = adb("shell", "pm", "path", "--user", user, APK.package).decode().splitlines()
+if len(paths) != 1 or not re.fullmatch(r"package:/data/app/[A-Za-z0-9_./=~+-]+/base.apk", paths[0]):
+    sys.exit("Expected one installed debug APK.")
+installed = adb("exec-out", "cat", paths[0][len("package:"):])
+if installed != args.apk.read_bytes():
+    sys.exit("Installed APK differs from the selected debug build.")
 adb("logcat", "-b", "crash", "-c")
-adb("shell", "pm", "clear", "com.shakelab.app")
+if adb("shell", "pm", "clear", "--user", user, APK.package).strip() != b"Success":
+    sys.exit("Could not clear the selected debug installation.")
 acceleration("0:9.81:0")
-adb("shell", "am", "start", "-n", "com.shakelab.app/.MainActivity")
+adb("shell", "am", "start", "-n", APK.component)
 time.sleep(1)
 for label in ["Got it", "Понятно", "ОК"]:
     target = find(label=label)
@@ -297,13 +318,16 @@ time.sleep(1)
 check(fullness() == partial and find(label="Название коктейля: Манговое чудо"), "Возврат вертикально останавливает питьё и сохраняет название")
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
 time.sleep(2)
-adb("shell", "am", "start", "-f", "0x10200000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", "com.shakelab.app/.MainActivity")
+adb("shell", "am", "start", "-f", "0x10200000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", APK.component)
 time.sleep(1)
 check(fullness() == partial, "В фоне симуляция стоит на паузе")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 check(find(contains="Карусель:"), "Системная кнопка назад возвращает к приготовлению")
 check_queued_pours()
 crashes = adb("logcat", "-d", "-b", "crash").decode()
-check("Process: com.shakelab.app" not in crashes, "Падений приложения нет")
-(ARTIFACTS / "smoke-results.json").write_text(json.dumps({"passed": passed, "serial": SERIAL, "version": "1.4.0"}, ensure_ascii=False, indent=2))
+check(not re.search(r"Process: " + re.escape(APK.package) + r"(?=,|\s|$)", crashes),
+      "Падений приложения нет")
+result = {"passed": passed, "serial": SERIAL, "version": APK.version,
+          "package": APK.package, "versionCode": APK.code}
+(ARTIFACTS / "smoke-results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
 print(f"Готово: {len(passed)} проверок; скриншоты в {ARTIFACTS}", flush=True)

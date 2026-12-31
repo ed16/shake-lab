@@ -1,6 +1,6 @@
 # Automatic updates for Shake Lab
 
-**Proposed feature · awaiting a distribution choice.** The current APK is installed manually. Start with [release identity and verification](ENGINEERING_PLAN.md#c-give-releases-a-stable-identity).
+**Planned pilot · Google Play internal testing.** The current debug APK is still installed manually. [Signing and migration](RELEASE.md) must be complete before the pilot. The direct APK option below is an alternative if the distribution choice changes.
 
 **Parent story.** I want the phone to receive approved new versions without connecting a cable or downloading every build myself. My child can open the game offline, make a drink and finish playing without an update prompt.
 

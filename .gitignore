@@ -12,3 +12,6 @@ artifacts/*.mp4
 artifacts/*.txt
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pkcs12
