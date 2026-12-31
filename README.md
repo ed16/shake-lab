@@ -20,6 +20,8 @@
 
 План реализации: [docs/PLAN.md](docs/PLAN.md). Проверка сценариев: [docs/TESTING.md](docs/TESTING.md). Результаты проверки: [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
+Для следующей сессии Codex подготовлены [план улучшений безопасности, CI/CD и скорости сборки](docs/ENGINEERING_PLAN.md) и [описание автообновлений](docs/AUTO_UPDATE.md). Текущий APK по-прежнему обновляется вручную.
+
 ## Готовый APK
 
 После сборки файл для установки находится в **`artifacts/shake-lab-debug.apk`**. Это APK с отладочной подписью, пригодный для личной установки на Pixel 9. Исходный результат Gradle: `app/build/outputs/apk/debug/app-debug.apk`.
