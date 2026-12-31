@@ -1,0 +1,55 @@
+docs/ENGINEERING_PLAN.md
+  s_9cdf1b8367184a::t_a14ff40c493a93 17,73-83
+  s_9cdf1b8367184a::t_7ece86daac01ea 84
+scripts/apk.py
+  s_9cdf1b8367184a::t_318c5618fc5fc3 8,16-88,123
+scripts/run-emulator-smoke.py
+  s_9cdf1b8367184a::t_6b61eecdb69988 1-19,26-41,43-61,66,68-73
+  s_9cdf1b8367184a::t_3662a99cb9600a 20-25
+  s_9cdf1b8367184a::t_3c0084eb3462fa 42
+  s_9cdf1b8367184a::t_fb794179d9bae5 62-65,67
+docs/RELEASE.md
+  s_9cdf1b8367184a::t_88243e51931134 38-75
+scripts/release-candidate.py
+  s_9cdf1b8367184a::t_ec496dfa9bd07f 1-112
+scripts/sign-candidate.py
+  s_9cdf1b8367184a::t_8f3349534cb01e 4,57-60
+  s_9cdf1b8367184a::t_08204a0e10428f 47-50
+  s_9cdf1b8367184a::t_ec496dfa9bd07f 1-3,5-46,51-56,61-89
+.gitignore
+  s_9cdf1b8367184a::t_ec5ad66be77650 18-21
+.github/workflows/android.yml
+  s_9cdf1b8367184a::t_6b61eecdb69988 5,37-38,41-51,76-83
+docs/TESTING.md
+  s_9cdf1b8367184a::t_ec5ad66be77650 19
+  s_9cdf1b8367184a::t_e741380881e5e8 22
+  s_9cdf1b8367184a::t_4479c7b8aa107b 40-62
+.github/workflows/emulator.yml
+  s_9cdf1b8367184a::t_6b61eecdb69988 1-53
+scripts/check-release.py
+  s_9cdf1b8367184a::t_9d87b70227cc0c 1-15
+scripts/smoke-emulator.py
+  s_9cdf1b8367184a::t_7a844dd6c538dd 12
+  s_9cdf1b8367184a::t_7e3c037e9fcd13 155-157,159,165,177
+  s_9cdf1b8367184a::t_1a31f629e9d122 4-5,25,31-39,44-59,84,160,200,205-390
+scripts/tests/fixtures/release-manifest.txt
+  s_9cdf1b8367184a::t_7c9a41c0ccbd9b 1-36
+scripts/tests/test_release_gates.py
+  s_9cdf1b8367184a::t_225b8393bfa754 1-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "53e22cbbf44d89e1ab6f47d3d862438e5e15ed58",
+  "prompts": {},
+  "sessions": {
+    "s_9cdf1b8367184a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ccb2-83cf-7fe3-95c7-6a5786512fe2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
