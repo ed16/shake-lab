@@ -29,7 +29,6 @@ import java.util.EnumMap;
 
 /** A picture-first toy: choose a picture, watch it pour, blend, then tip the screen. */
 public final class MainActivity extends Activity implements SensorEventListener, Choreographer.FrameCallback {
-    public void ciFailure() { getSystemService(android.app.LocaleManager.class).getApplicationLocales(); }
     private final ShakeState state = new ShakeState();
     private final EnumMap<Ingredient, Button> ingredientButtons = new EnumMap<>(Ingredient.class);
     private FrameLayout root, controls;

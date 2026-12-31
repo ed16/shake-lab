@@ -4,7 +4,6 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ShakeStateTest {
-    @Test public void ciFailure() { fail("intentional CI failure"); }
     private ShakeState ready() {
         ShakeState state = new ShakeState();
         state.loadRecipe("MILK,STRAWBERRY,ICE_CREAM");
