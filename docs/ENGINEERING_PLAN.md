@@ -6,7 +6,13 @@ Reviewed 31 December 2026 at `d599d57` on `main` · Android 8+ · Java 17 · AGP
 
 The current offline design is worth preserving. The packaged release manifest disables backups, exports only the launcher and has no network permission. The [app module](../app/build.gradle#L59-L61) declares only a test dependency. The game uses sensor data locally and unregisters its listener on pause.
 
-## Handoff for the next Codex session
+## Progress on 31 December 2026
+
+- **A** · Gradle 8.14.9 distribution and regenerated wrapper JAR matched the official SHA-256 values. On macOS arm64 with JDK 17 and cached dependencies, disposable debug verification took 47.08 s including the wrapper download, then 0.58 s. Release took 2.49 s and 0.56 s. Each variant passed 40 tests and lint. Forced repackaging retained the new debug certificate. Warnings covered Boolean getters, Groovy property assignment, execution-time `Task.project`, `Project.exec`, null attribute lookup and deprecated Java APIs.
+- **B** · Checked 431 artifact and metadata hashes against fresh repository downloads, including Linux and Windows AAPT2. Strict verification with refreshed dependencies passed in 14.73 s. A changed AGP digest stopped configuration. Corrupt JDK and Android archives failed before extraction. Staging succeeded on Apple Silicon without running license acceptance.
+- **Pending** · Run Android APK manually on GitHub after review and push, then check a PR. The workflow commands passed locally. GitHub returned 403 for protections and rulesets on the current private plan. Keep the repo private and check CI manually before merging. Choose a distribution channel before C.
+
+## Original handoff
 
 > Read this plan and [the update spec](AUTO_UPDATE.md). Recheck the checkout against `d599d57`. Implement A first, then B in a separate change. Keep the existing debug install working, run the verification commands below and report results, remaining risks and timings. Use disposable copies for first-run tests. Do not generate production credentials, publish, change repo visibility or uninstall an existing app as part of this work.
 

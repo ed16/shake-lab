@@ -47,7 +47,7 @@ bash scripts/setup-android.sh
 bash scripts/build-apk.sh
 ```
 
-Скрипт скачивает Amazon Corretto JDK 17 и официальные Android Command Line Tools внутрь проекта. При первом запуске нужно прочитать и принять лицензии Android SDK. Никакие системные пакеты не заменяются. Поддерживаются macOS Intel/Apple Silicon и Linux x86_64; на Linux ARM может потребоваться Android SDK на x86_64 машине из-за наличия платформенных build tools.
+Скрипт скачивает Amazon Corretto 17.0.21.1.2 и Android Command Line Tools 19.0 в каталог проекта. Перед распаковкой он сверяет SHA-256 обоих архивов. Уже установленные инструменты используются без замены и повторной проверки. При первом запуске нужно прочитать и принять лицензии Android SDK. Никакие системные пакеты не заменяются. Поддерживаются macOS Intel/Apple Silicon и Linux x86_64; на Linux ARM может потребоваться Android SDK на x86_64 машине из-за наличия платформенных build tools.
 
 **Windows:** установи Android Studio и JDK 17, открой проект и дождись Gradle Sync. В PowerShell с настроенными `JAVA_HOME` и `ANDROID_HOME`:
 
@@ -108,6 +108,10 @@ bash -c 'source scripts/env.sh; adb logcat -s AndroidRuntime'
 HTML-отчёты: `app/build/reports/tests/testDebugUnitTest/index.html`, `app/build/reports/lint-results-debug.html`.
 
 GitHub Actions (`.github/workflows/android.yml`) при push явно устанавливает Android SDK и Command Line Tools, проверяет проект и сохраняет debug APK как артефакт запуска. Сборка не зависит от наличия SDK в образе runner. Скрипт локальной сборки ничего не отправляет в GitHub.
+
+Ручной запуск Android APK в Actions дополнительно проверяет тесты и Lint для release, дважды собирает неподписанные APK и AAB и сравнивает сертификаты двух сборок debug.
+
+Gradle проверяет плагины, зависимости и их метаданные по `gradle/verification-metadata.xml`. При обновлении зависимостей сверяй новые SHA-256 с Google Maven или Maven Central, включая файлы AAPT2 для macOS, Linux и Windows. Проверяй изменения от Dependabot так же. Не отключай проверку при несовпадении.
 
 ## Устройство проекта
 

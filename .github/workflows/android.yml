@@ -11,12 +11,14 @@ jobs:
     env:
       GRADLE_USER_HOME: ${{ github.workspace }}/.tooling/gradle-user
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -26,12 +28,30 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Test, lint and assemble
         run: bash scripts/build-apk.sh
-      - uses: actions/upload-artifact@v7
+      - name: Verify release builds and repeat debug signing
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          source scripts/env.sh
+          signer() {
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$1" |
+              grep -F 'Signer #1 certificate SHA-256 digest:'
+          }
+          first=$(signer artifacts/shake-lab-debug.apk)
+          release=(:app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease)
+          ./gradlew "${release[@]}"
+          # Force APK packaging even when every input is unchanged.
+          mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/first-debug.apk"
+          ./gradlew --offline --profile :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+          second=$(signer app/build/outputs/apk/debug/app-debug.apk)
+          test "$first" = "$second"
+          ./gradlew --offline "${release[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shake-lab-debug-apk
           path: artifacts/shake-lab-debug.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-reports
