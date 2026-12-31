@@ -34,7 +34,7 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Test, lint and assemble
-        run: bash scripts/build-apk.sh
+        run: bash scripts/build-apk.sh --continue
       - name: Verify release builds and repeat debug signing
         if: github.event_name == 'workflow_dispatch'
         shell: bash
