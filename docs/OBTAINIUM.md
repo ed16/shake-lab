@@ -18,6 +18,8 @@ Version **1.4.2 / code 8** is now [published](https://github.com/ed16/shake-lab/
 
 Version **1.4.3 / code 9** is now [published](https://github.com/ed16/shake-lab/releases/tag/v1.4.3) as a family-pilot prerelease. It adds a separately enabled in-app updater; Obtainium supplies this baseline. [Verification and limitations](RELEASE_1.4.3.md) distinguish the passed CI/emulator checks from the still-unobserved phone delivery and self-update. The game now has network/install permissions in release; its updater is off by default. Keep **Include prereleases** enabled to receive this APK.
 
+Version **1.4.4 / code 10** is [published](https://github.com/ed16/shake-lab/releases/tag/v1.4.4) for the in-app self-update trial from 1.4.3. All 45 gameplay checks passed on the single Android 17/API 37 target. Physical inspection confirmed delivery of 1.4.3 by Obtainium; the owner then removed Obtainium, so the pending self-update trial has installer attribution `null`. See [the full test record](RELEASE_1.4.4.md); publication alone does not establish self-update success.
+
 ## Set up the phone
 
 1. Install Obtainium from its [official project releases](https://github.com/ImranR98/Obtainium/releases).

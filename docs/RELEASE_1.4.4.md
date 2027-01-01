@@ -1,6 +1,6 @@
 # Family self-update test 1.4.4 / code 10
 
-Local test candidate; not published. Prepared after the owner installed the 1.4.3 baseline through Obtainium and requested an in-app update test on Pixel 9 / Android 17 / API 37.
+Published [family-pilot prerelease v1.4.4](https://github.com/ed16/shake-lab/releases/tag/v1.4.4), after the owner signed the candidate and confirmed proceeding. Actual device self-update remains a separate test. Prepared after the owner installed the 1.4.3 baseline through Obtainium and requested an in-app update test on Pixel 9 / Android 17 / API 37.
 
 ## Build and identity
 
@@ -12,7 +12,7 @@ The local candidate at `.tooling/family-1.4.4-10-verified/` passed debug/release
 bash scripts/sign-family-apk.sh .tooling/family-1.4.4-10-verified --previous-code 9
 ```
 
-No signing password is collected by the assistant. Actual registered-key signing, final CI and release publication must be independently checked before use.
+No signing password is collected by the assistant. Registered-key signing, final CI and release publication were independently checked; the results are recorded below.
 
 ## Physical baseline observed
 
@@ -33,3 +33,23 @@ The owner enabled the updater through device authentication and granted `REQUEST
 The owner subsequently removed Obtainium, confirmed in chat. The installed Shake Lab remained 1.4.3/code 9, but Android cleared `installerPackageName` to `null`. The self-update test therefore describes a baseline delivered by Obtainium followed by removal of Obtainium. It will not prove the same installer handoff with Obtainium still installed. No ADB install or installer-attribution override was used.
 
 The first 1.4.4 API 37 gameplay run failed at the initial carousel drag on a cold emulator: the game showed its initial empty screen and the carousel did not move. The runner now retries this first drag at most three times, recording the attempt count. Any accidental ingredient immediately fails; failure to scroll after three attempts also fails. All 45 gameplay assertions remain required. This is test tooling only; the signed Android payload is unchanged.
+
+## Verified publication and device-test status
+
+| Check | Result |
+|---|---|
+| Release/tag source | `7d944bf5d8da647fa99af601a58d5e838363807a` |
+| Signed-candidate provenance | All 40 Android build-input hashes match release source; the owner's exact signed APK was retained |
+| [Main CI](https://github.com/ed16/shake-lab/actions/runs/53169146027) | Passed, including release APK/AAB checks |
+| [Single API 37 gameplay run](https://github.com/ed16/shake-lab/actions/runs/53169160747) | Passed all 45 checks from clean exact release commit |
+| Gameplay duration / first drag | 441.2 s / 2 attempts |
+| Timing evidence | 464 ADB calls, 378.41 s cumulative ADB time, 117 UI hierarchy reads |
+| Local unit tests / lint | 40 per variant; zero issues |
+| Python tooling tests | 23 passed |
+| Signed APK SHA-256 | `5c281a65267a9dc615da265e2aa3ca412d7d534d7a165ea85abc9854b62652af` |
+| Public assets | Exactly one family APK, `SHA256SUMS`, sanitized `release.json`; anonymous download matched all local files |
+| Physical self-update after publication | Not started: Pixel was no longer connected to ADB when the first post-publication job launch was attempted |
+
+Before publication, the physical baseline was 1.4.3/code 9, app ID 10296, first install `2027-01-01 01:44:37`, private CE data directory inode 1350921, installation permission `allow`, job state `waiting`, installer `null` after owner removal of Obtainium. These are comparison points, not proof of an upgrade or preservation of individual private files. Local records are under `.tooling/pixel9-self-update-1.4.3-to-1.4.4/`.
+
+The disconnected ADB commands could not launch the app or force a job. No APK was installed by ADB, and no data was cleared. The updater's natural roughly daily schedule was not observed. Reconnect and unlock the phone to complete the foreground/background and before/after checks. The potential installer-of-record blocker remains unconfirmed on this physical device.
