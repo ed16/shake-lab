@@ -1,0 +1,26 @@
+docs/OBTAINIUM.md
+  s_d4577a70d5d9bb::t_f800c85498868a 3,19
+  s_d4577a70d5d9bb::t_82f61dc590be4f 20
+README.md
+  s_d4577a70d5d9bb::t_f800c85498868a 23,86,90
+docs/AUTO_UPDATE.md
+  s_d4577a70d5d9bb::t_f800c85498868a 3,49
+docs/RELEASE_1.4.3.md
+  s_d4577a70d5d9bb::t_f800c85498868a 3,55-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a8e6c1328c41c3d393216ad1c79e40ea03b88a30",
+  "prompts": {},
+  "sessions": {
+    "s_d4577a70d5d9bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d1fc-da88-77d1-8de9-58a4f8d410a9",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
