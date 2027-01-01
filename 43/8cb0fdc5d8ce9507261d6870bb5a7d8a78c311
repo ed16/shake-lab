@@ -1,0 +1,42 @@
+docs/RELEASE.md
+  s_368553cf37e5d4::t_4abf9bc5cb8911 1,8,14,16-18,45
+  s_368553cf37e5d4::t_b8384be1ba08fd 3,49
+  s_368553cf37e5d4::t_3312398c02c846 50
+docs/AUTO_UPDATE.md
+  s_368553cf37e5d4::t_6a2afd83b55a04 3,21-24,26
+  s_368553cf37e5d4::t_b8384be1ba08fd 11,15,17
+docs/LIMITED_DISTRIBUTION.md
+  s_368553cf37e5d4::t_4abf9bc5cb8911 3,9,13,22,25-26,33,39,45,49,54,57,59
+docs/OBTAINIUM.md
+  s_368553cf37e5d4::t_b8384be1ba08fd 3
+  s_368553cf37e5d4::t_6a2afd83b55a04 13,28,30,32
+app/src/main/java/com/shakelab/app/FluidMath.java
+  s_368553cf37e5d4::t_e668b3f4b6ffe4 3
+docs/TESTING.md
+  s_368553cf37e5d4::t_6a2afd83b55a04 1,22,28,43,66
+docs/PLAY_PILOT.md
+  s_368553cf37e5d4::t_efc6a3a47fcd7c 3,5
+app/src/test/java/com/shakelab/app/FluidMathTest.java
+  s_368553cf37e5d4::t_e668b3f4b6ffe4 7-16,20-23,29,40-41,43,49-50,55-59,63,65-66
+  s_368553cf37e5d4::t_b8384be1ba08fd 30-31
+README.md
+  s_368553cf37e5d4::t_4abf9bc5cb8911 5,11,21,29,48,82,84,88,149,155
+app/src/main/java/com/shakelab/app/PlayView.java
+  s_368553cf37e5d4::t_e668b3f4b6ffe4 116-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "438cb0fdc5d8ce9507261d6870bb5a7d8a78c311",
+  "prompts": {},
+  "sessions": {
+    "s_368553cf37e5d4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d393-3f6c-7671-af82-b78adc641899",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
