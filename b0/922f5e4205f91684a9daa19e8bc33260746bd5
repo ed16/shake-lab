@@ -1,0 +1,50 @@
+README.md
+  s_d4577a70d5d9bb::t_ebe1505b5994b2 23,86,148
+app/src/main/java/com/shakelab/app/MainActivity.java
+  s_d4577a70d5d9bb::t_db7a4ec83b5256 4,147-152,353,356-362
+scripts/apk.py
+  s_d4577a70d5d9bb::t_db7a4ec83b5256 72-81,83-87,96,98-102
+docs/RELEASE_1.4.3.md
+  s_d4577a70d5d9bb::t_ae72165e190ff8 18,46-55
+  s_d4577a70d5d9bb::t_fd8769033c7dee 1-2,4-17,19-38,40-44
+  s_d4577a70d5d9bb::t_844c7381af3322 3,39,45
+app/src/debug/java/com/shakelab/app/FamilyUpdates.java
+  s_d4577a70d5d9bb::t_f9b8739b72dc19 1-17
+docs/RELEASE.md
+  s_d4577a70d5d9bb::t_db7a4ec83b5256 52
+docs/AUTO_UPDATE.md
+  s_d4577a70d5d9bb::t_ebe1505b5994b2 16-21,49
+  s_d4577a70d5d9bb::t_c419b1488b2479 3,7-15,27
+scripts/tests/test_release_gates.py
+  s_d4577a70d5d9bb::t_db7a4ec83b5256 11,79-106
+  s_d4577a70d5d9bb::t_0dd0c60340c0e9 107
+app/src/release/java/com/shakelab/app/FamilyUpdateJob.java
+  s_d4577a70d5d9bb::t_04053f7ac4efad 4,45-46
+  s_d4577a70d5d9bb::t_f9b8739b72dc19 1-3,5-44,47-305
+app/src/release/AndroidManifest.xml
+  s_d4577a70d5d9bb::t_db7a4ec83b5256 1-14
+app/build.gradle
+  s_d4577a70d5d9bb::t_db7a4ec83b5256 30-31
+app/src/release/java/com/shakelab/app/FamilyUpdateResult.java
+  s_d4577a70d5d9bb::t_30838115660f93 1-23
+app/src/release/java/com/shakelab/app/FamilyUpdates.java
+  s_d4577a70d5d9bb::t_99b60847c62fd6 1-146
+app/src/release/res/values/family_updates.xml
+  s_d4577a70d5d9bb::t_8a473684ba85b5 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b0922f5e4205f91684a9daa19e8bc33260746bd5",
+  "prompts": {},
+  "sessions": {
+    "s_d4577a70d5d9bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d1fc-da88-77d1-8de9-58a4f8d410a9",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
