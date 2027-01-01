@@ -31,13 +31,13 @@ def check_version(tag, version, code, previous):
 
 def check_smoke(smoke, commit, version, code, suite):
     age = (datetime.now(timezone.utc) - datetime.fromisoformat(smoke["startedAt"])).total_seconds()
-    if (smoke.get("status") != "passed" or len(smoke.get("passed", [])) != 45
+    if (smoke.get("api") != 37 or smoke.get("status") != "passed" or len(smoke.get("passed", [])) != 45
             or len(set(smoke["passed"])) != 45 or smoke.get("commit") != commit
             or smoke.get("trackedClean") is not True or smoke.get("package") != "com.shakelab.app.debug"
             or smoke.get("version") != version or smoke.get("versionCode") != code
             or smoke.get("suiteSha256") != suite or not 0 <= age <= 7 * 86400
             or not re.fullmatch(r"[0-9a-f]{64}", smoke.get("apkSha256", ""))):
-        raise ValueError("Require a clean, passing 45-check smoke run of this commit in the last seven days")
+        raise ValueError("Require a clean, passing API 37 45-check smoke run of this commit in the last seven days")
 
 
 def main():

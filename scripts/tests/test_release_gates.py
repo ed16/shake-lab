@@ -196,7 +196,7 @@ class FamilyCandidate(unittest.TestCase):
 
 class CandidateGate(unittest.TestCase):
     def setUp(self):
-        self.smoke = {"status": "passed", "passed": [str(n) for n in range(45)], "commit": "a" * 40,
+        self.smoke = {"api": 37, "status": "passed", "passed": [str(n) for n in range(45)], "commit": "a" * 40,
                       "trackedClean": True, "package": "com.shakelab.app.debug", "version": "1.4.0",
                       "versionCode": 6, "suiteSha256": "b" * 64, "apkSha256": "c" * 64,
                       "startedAt": datetime.now(timezone.utc).isoformat()}
@@ -212,6 +212,15 @@ class CandidateGate(unittest.TestCase):
 
     def test_fresh_smoke_accepted(self):
         self.check(self.smoke)
+
+    def test_wrong_or_missing_android_api_rejected(self):
+        for api in [35, 36, 38, "37", None]:
+            with self.subTest(api=api), self.assertRaises(ValueError):
+                self.check(dict(self.smoke, api=api))
+        without_api = dict(self.smoke)
+        del without_api["api"]
+        with self.assertRaises(ValueError):
+            self.check(without_api)
 
     def test_failed_stale_wrong_commit_and_incomplete_smoke_rejected(self):
         changes = {"status": "failed", "commit": "d" * 40, "trackedClean": False,

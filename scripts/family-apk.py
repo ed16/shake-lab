@@ -133,7 +133,7 @@ def sign(directory, keystore, alias, expected, previous):
                   "appSigningSha256": expected, "sha256": digest(signed),
                   "candidateRecordSha256": digest(directory / "candidate.json"),
                   "createdAt": datetime.now(timezone.utc).isoformat(),
-                  "promotion": "pending reviewed-commit API 35/36 smoke and no-clear device upgrade"}
+                  "promotion": "pending reviewed-commit Android 17 / API 37 smoke and no-clear device upgrade"}
         with receipt.open("x") as output:
             output.write(json.dumps(result, indent=2) + "\n")
     except BaseException:

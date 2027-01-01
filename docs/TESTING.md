@@ -42,18 +42,18 @@ python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data 
 
 Set `NEW_SMOKE_DIR` above to a new directory. Existing output directories are refused. Without `--output`, the suite creates a unique `artifacts/smoke-*` directory. This replaces the old flat `artifacts/` screenshot location. JSON now records success or failure, commit, version, APK/suite hashes, start time, duration and every passed check. Failures save a fresh `failure.png` and logcat when the emulator is reachable. Commands have 35-second timeouts and the suite has a ten-minute deadline. The 27-second retention check observes the pieces every two seconds and fails early if they disappear.
 
-To create and dispose of an isolated API 36 Pixel 9 automatically (repeat with `--api 35` for compatibility):
+The single gameplay test target is Android 17 / API 37, matching the family Pixel 9. To create and dispose of an isolated Pixel 9 automatically:
 
 ```bash
 source scripts/env.sh
 bash scripts/build-apk.sh
 python3 scripts/run-emulator-smoke.py \
-  --api 36 --apk app/build/outputs/apk/debug/app-debug.apk --output "$NEW_EMULATOR_DIR"
+  --api 37 --apk app/build/outputs/apk/debug/app-debug.apk --output "$NEW_EMULATOR_DIR"
 ```
 
-Install `emulator` and `system-images;android-36;default;arm64-v8a` on macOS ARM64, or the `x86_64` image on an x86_64 host. Use the corresponding API 35 image with `--api 35`. Allow hardware virtualization, port 5580 and at least 8 GiB of free disk. The script refuses an occupied emulator serial, bounds boot to 240 seconds and deletes only its temporary AVD. It retains `emulator.log`, `runner-results.json` (including API/image) and the `ui/` evidence directory.
+Install `emulator` and `system-images;android-37.0;default;arm64-v8a` on macOS ARM64, or the `x86_64` image on an x86_64 host. Allow hardware virtualization, port 5580, 4 GiB emulator RAM and at least 8 GiB of free disk. The script refuses an occupied emulator serial, bounds boot to 240 seconds and deletes only its temporary AVD. It retains `emulator.log`, `runner-results.json` (including API/image) and the `ui/` evidence directory.
 
-The `Android emulator smoke` workflow runs manually and on Mondays at 05:23 UTC on both APIs. It uploads `emulator-smoke-evidence-api-35` and `emulator-smoke-evidence-api-36` on success or failure. Promotion requires all 45 checks on both APIs from the exact reviewed commit with a clean tracked working tree, within seven days; see [the candidate gate](RELEASE.md#candidate-verification-and-signing-gate). A local run with uncommitted changes is useful during development but cannot pass the promotion gate.
+The `Android emulator smoke` workflow runs manually and on Mondays at 05:23 UTC only on API 37. It uploads `emulator-smoke-evidence-api-37` on success or failure. Promotion requires all 45 checks on API 37 from the exact reviewed commit with a clean tracked working tree, within seven days; see [the candidate gate](RELEASE.md#candidate-verification-and-signing-gate). A local run with uncommitted changes is useful during development but cannot pass the promotion gate.
 
 Run the gate regression tests without an SDK or signing key:
 
@@ -63,4 +63,8 @@ python3 -m unittest discover -s scripts/tests -v
 
 ## Family release device testing
 
-The release package is now `com.shakelab.family.ed16`; debug remains `com.shakelab.app.debug`. Use [the family APK workflow](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) to build a candidate with both variants' tests/lint and the packaged release policy, then sign locally with the registered key. `install.sh` is debug-only, and the Play verifier is not a family installation check. Test the signed family APK on the authorized phone without clearing data. Retain separate API 35/36 debug gameplay smoke evidence and a no-clear family N → N+1 upgrade before promotion. Local candidate/signing status does not establish those checks passed.
+The release package is now `com.shakelab.family.ed16`; debug remains `com.shakelab.app.debug`. Use [the family APK workflow](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) to build a candidate with both variants' tests/lint and the packaged release policy, then sign locally with the registered key. `install.sh` is debug-only, and the Play verifier is not a family installation check. Test the signed family APK on the authorized phone without clearing data. Retain API 37 debug gameplay smoke evidence and a no-clear family N → N+1 upgrade before promotion. Local candidate/signing status does not establish those checks passed.
+
+## Runtime and evidence
+
+The emulator job builds the debug APK; unit tests and lint run separately in `Android APK` for the same commit. Both workflows must pass before release promotion. UI assertions at the same observation point share one freshly read hierarchy; a new action or timed observation still reads a new hierarchy. All 45 gameplay checks, sensor operations and the 27-second piece-retention check remain. Evidence includes actual device API and `timing` counters for ADB calls, cumulative ADB time and UI hierarchy reads. The candidate gate rejects missing API evidence or an API other than 37. Historical API 35/36 release records remain records of what was actually tested then.

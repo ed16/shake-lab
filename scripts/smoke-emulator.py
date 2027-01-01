@@ -38,10 +38,19 @@ STARTED = time.monotonic()
 DEADLINE = STARTED + 600
 STARTED_AT = datetime.now(timezone.utc).isoformat()
 passed = []
+adb_calls = 0
+adb_seconds = 0.0
+ui_dumps = 0
 
 
 def adb(*args):
-    return subprocess.check_output([ADB, "-s", SERIAL, *args], timeout=max(.1, min(35, DEADLINE - time.monotonic())))
+    global adb_calls, adb_seconds
+    started = time.monotonic()
+    adb_calls += 1
+    try:
+        return subprocess.check_output([ADB, "-s", SERIAL, *args], timeout=max(.1, min(35, DEADLINE - time.monotonic())))
+    finally:
+        adb_seconds += time.monotonic() - started
 
 
 def sleep(seconds):
@@ -60,6 +69,8 @@ def wait_until(predicate, name, timeout=12):
 
 
 def dump():
+    global ui_dumps
+    ui_dumps += 1
     return fresh_hierarchy(adb, sleep)
 
 
@@ -99,14 +110,14 @@ def screenshot(name):
     (ARTIFACTS / name).write_bytes(adb("exec-out", "screencap", "-p"))
 
 
-def fullness():
-    target = find(contains="Коктейль готов, осталось")
+def fullness(tree=None):
+    target = find(contains="Коктейль готов, осталось", tree=tree)
     assert target, "Не найдено описание готового коктейля"
     return int(re.search(r"(\d+) процентов", target[0]["content-desc"]).group(1))
 
 
-def food_count():
-    target = find(contains="плавающих кусочков:")
+def food_count(tree=None):
+    target = find(contains="плавающих кусочков:", tree=tree)
     assert target, "Не найдено описание кусочков"
     return int(re.search(r"плавающих кусочков: (\d+)", target[0]["content-desc"]).group(1))
 
@@ -182,8 +193,8 @@ def reveal(label, apply=True):
     raise AssertionError("Элемент не найден после прокрутки: " + label)
 
 
-def world_description():
-    target = find(contains="плавающих кусочков:")
+def world_description(tree=None):
+    target = find(contains="плавающих кусочков:", tree=tree)
     assert target
     return target[0]["content-desc"]
 
@@ -197,13 +208,17 @@ def check_queued_pours():
     tap(mix)
     check(find(label="Доливаем жидкости"), "Раннее нажатие миксера дожидается очереди наливания")
     wait_until(lambda: find(label="Название коктейля: Апельсиновое сияние"), "queued pours")
-    check(find(label="Название коктейля: Апельсиновое сияние") and fullness() == 100,
+    tree = dump()
+    check(find(label="Название коктейля: Апельсиновое сияние", tree=tree) and fullness(tree) == 100,
           "После последней порции миксер автоматически смешивает напиток")
 
 
 def run():
     if adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
         sys.exit("Expected an Android emulator.")
+    result["api"] = int(adb("shell", "getprop", "ro.build.version.sdk").strip())
+    if result["api"] != 37:
+        raise ValueError("Gameplay checks require Android 17 / API 37.")
     user = adb("shell", "am", "get-current-user").decode().strip()
     if not user.isdecimal():
         sys.exit("Unknown Android user.")
@@ -223,14 +238,15 @@ def run():
     categories = ["Выбрать стакан", "Жидкости и соки", "Фрукты и ягоды", "Мороженое и добавки", "Сладости", "Выбрать трубочку", "Наклейки на стакан"]
     rail = [find(label=label, tree=tree) for label in categories]
     check(all(rail) and len({item[1][0] for item in rail}) == 1, "Семь категорий выровнены вертикально слева")
-    check(find(contains="Пустой стакан для коктейля", tree=tree) and food_count() == 0, "Игра начинается с пустого стакана без ингредиентов")
+    check(find(contains="Пустой стакан для коктейля", tree=tree) and food_count(tree) == 0, "Игра начинается с пустого стакана без ингредиентов")
     check(find(label="Смешать и пить", tree=tree)[0]["enabled"] == "false", "В пустом стакане миксер недоступен")
     check(not find(label="Закрыть меню", tree=tree) and not find(label="Следующие ингредиенты", tree=tree), "Нет всплывающего меню, крестика и кнопок страниц")
     carousel = find(contains="Карусель:", tree=tree)
     check(carousel and carousel[1][1] > rail[-1][1][3], "Карусель находится снизу и не перекрывает стакан")
     screenshot("carousel-01-empty-tall.png")
     carousel_swipe(True)
-    check(not find(label="Добавить: Клубника") and food_count() == 0, "Свайп пальцем листает картинки и не добавляет ингредиент")
+    tree = dump()
+    check(not find(label="Добавить: Клубника", tree=tree) and food_count(tree) == 0, "Свайп пальцем листает картинки и не добавляет ингредиент")
     carousel_swipe(False)
     click("Выбрать трубочку")
     reveal("Трубочка: Розовая")
@@ -251,7 +267,8 @@ def run():
     reveal("Наклейка: Бабочка")
     check("наклеек: 2" in world_description(), "Карусель открывает дальние наклейки")
     reveal("Убрать наклейки")
-    check("наклеек: 0" in world_description() and "трубочка: Радужная" in world_description(), "Губка снимает наклейки и сохраняет трубочку")
+    tree = dump()
+    check("наклеек: 0" in world_description(tree) and "трубочка: Радужная" in world_description(tree), "Губка снимает наклейки и сохраняет трубочку")
     reveal("Наклейка: Звезда")
     reveal("Наклейка: Сердечко")
     click("Выбрать стакан")
@@ -260,15 +277,18 @@ def run():
         check(find(label="Форма: " + shape)[0]["selected"] == "true", "Форма применяется сразу: " + shape)
         sleep(.5)
         screenshot("carousel-shape-" + {"Круглый стакан":"round", "Кружка":"mug", "Бокал":"goblet", "Высокий стакан":"tall"}[shape] + ".png")
-    check("наклеек: 2" in world_description() and "трубочка: Радужная" in world_description(), "Украшения сохраняются при смене формы")
+    tree = dump()
+    check("наклеек: 2" in world_description(tree) and "трубочка: Радужная" in world_description(tree), "Украшения сохраняются при смене формы")
     click("Фрукты и ягоды")
     reveal("Добавить: Клубника")
     sleep(2)
-    check(food_count() >= 8 and "жидкости: 0 процентов" in world_description(), "Кусочки остаются в сухом стакане без появления жидкости")
-    check(find(label="Смешать и пить")[0]["enabled"] == "false", "Одни фрукты не включают миксер без жидкости")
+    tree = dump()
+    check(food_count(tree) >= 8 and "жидкости: 0 процентов" in world_description(tree), "Кусочки остаются в сухом стакане без появления жидкости")
+    check(find(label="Смешать и пить", tree=tree)[0]["enabled"] == "false", "Одни фрукты не включают миксер без жидкости")
     screenshot("carousel-04-dry-fruit.png")
     click("Начать заново")
-    check(food_count() == 0 and "жидкости: 0 процентов" in world_description(), "Сброс снова оставляет стакан пустым")
+    tree = dump()
+    check(food_count(tree) == 0 and "жидкости: 0 процентов" in world_description(tree), "Сброс снова оставляет стакан пустым")
     click("Жидкости и соки")
     reveal("Добавить: Молоко")
     reveal("Добавить: Апельсиновый сок")
@@ -289,16 +309,17 @@ def run():
     tree = dump()
     check(not any(re.search(r"[А-Яа-яA-Za-z]", n.attrib.get("text", "")) for n in tree.iter("node")), "Приготовление по-прежнему не требует чтения")
     check(not find(contains="Название коктейля:", tree=tree), "Название скрыто до смешивания")
-    before_mix = food_count()
+    before_mix = food_count(tree)
     check(before_mix >= 20, "Добавленные кусочки находятся в стакане")
     click("Смешать и пить")
     sleep(.5)
     screenshot("carousel-06-mixing.png")
     sleep(3)
-    check(fullness() == 100, "Миксер открывает полноэкранный напиток")
+    tree = dump()
+    check(fullness(tree) == 100, "Миксер открывает полноэкранный напиток")
     expected_name = "Ананасово-лаймовое море"
-    check(find(label="Название коктейля: " + expected_name), "После смешивания появляется название по составу")
-    check(food_count() == before_mix, "Все кусочки сохранились после смешивания")
+    check(find(label="Название коктейля: " + expected_name, tree=tree), "После смешивания появляется название по составу")
+    check(food_count(tree) == before_mix, "Все кусочки сохранились после смешивания")
     retention_end = time.monotonic() + 27
     while time.monotonic() < retention_end:
         sleep(min(2, retention_end - time.monotonic()))
@@ -315,13 +336,16 @@ def run():
     screenshot("carousel-08-drinking.png")
     hold.wait(timeout=14)
     sleep(.3)
-    check(find(label="Стакан пуст") and not find(contains="Название коктейля:"), "После выпивания стакан пуст и название исчезает")
+    tree = dump()
+    check(find(label="Стакан пуст", tree=tree) and not find(contains="Название коктейля:", tree=tree), "После выпивания стакан пуст и название исчезает")
     click("Ещё стакан")
     sleep(1)
-    check(fullness() == 100 and food_count() > 0 and find(label="Название коктейля: " + expected_name), "Повтор сохраняет состав, кусочки и название")
+    tree = dump()
+    check(fullness(tree) == 100 and food_count(tree) > 0 and find(label="Название коктейля: " + expected_name, tree=tree), "Повтор сохраняет состав, кусочки и название")
     click("Вернуться к ингредиентам")
-    check(food_count() == 0 and "жидкости: 0 процентов" in world_description(), "Возврат к приготовлению открывает пустой стакан")
-    check("наклеек: 2" in world_description() and "трубочка: Радужная" in world_description(), "Трубочка и наклейки остаются на стакане после питья")
+    tree = dump()
+    check(food_count(tree) == 0 and "жидкости: 0 процентов" in world_description(tree), "Возврат к приготовлению открывает пустой стакан")
+    check("наклеек: 2" in world_description(tree) and "трубочка: Радужная" in world_description(tree), "Трубочка и наклейки остаются на стакане после питья")
 
     acceleration("0:0:9.81")
     click("Жидкости и соки")
@@ -340,7 +364,8 @@ def run():
     partial = fullness()
     check(0 < partial < 100, "Физический датчик наклона расходует жидкость")
     sleep(1)
-    check(fullness() == partial and find(label="Название коктейля: Манговое чудо"), "Возврат вертикально останавливает питьё и сохраняет название")
+    tree = dump()
+    check(fullness(tree) == partial and find(label="Название коктейля: Манговое чудо", tree=tree), "Возврат вертикально останавливает питьё и сохраняет название")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     sleep(2)
     adb("shell", "am", "start", "-f", "0x10200000", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", APK.component)
@@ -379,5 +404,6 @@ except BaseException as error:
     raise
 finally:
     result["durationSeconds"] = round(time.monotonic() - STARTED, 2)
+    result["timing"] = {"adbCalls": adb_calls, "adbSeconds": round(adb_seconds, 2), "uiDumps": ui_dumps}
     (ARTIFACTS / "smoke-results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(f"Smoke evidence: {ARTIFACTS}", flush=True)

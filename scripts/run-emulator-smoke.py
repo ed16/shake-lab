@@ -13,7 +13,7 @@ from apk import ROOT, SDK, debug_apk
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--apk", type=Path, required=True)
-parser.add_argument("--api", type=int, choices=[35, 36], default=36)
+parser.add_argument("--api", type=int, choices=[37], default=37)
 parser.add_argument("--output", type=Path, required=True, help="New evidence directory")
 args = parser.parse_args()
 debug_apk(args.apk)
@@ -24,8 +24,8 @@ elif platform.machine() == "x86_64":
     arch = "x86_64"
 else:
     parser.error("Use macOS ARM64 or an x86_64 emulator host")
-image = f"system-images;android-{args.api};default;{arch}"
-if not (SDK / f"system-images/android-{args.api}/default/{arch}/system.img").is_file():
+image = f"system-images;android-37.0;default;{arch}"
+if not (SDK / f"system-images/android-37.0/default/{arch}/system.img").is_file():
     parser.error(f"Install emulator and {image} with sdkmanager first")
 adb = SDK / "platform-tools/adb"
 serial = "emulator-5580"
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
     with (args.output / "emulator.log").open("w") as log:
         emulator = subprocess.Popen([SDK / "emulator/emulator", "-avd", "ShakeSmoke",
                                      "-port", "5580", "-no-window", "-no-audio", "-no-snapshot",
-                                     "-gpu", "swiftshader_indirect", "-no-boot-anim"],
+                                     "-gpu", "swiftshader_indirect", "-memory", "4096", "-no-boot-anim"],
                                     env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
             end = time.monotonic() + 240
@@ -56,6 +56,11 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
                 if time.monotonic() >= end:
                     raise TimeoutError("Emulator did not boot in 240 seconds")
                 time.sleep(2)
+            actual_api = subprocess.check_output(
+                [adb, "-s", serial, "shell", "getprop", "ro.build.version.sdk"],
+                text=True, timeout=15).strip()
+            if actual_api != "37":
+                raise RuntimeError(f"Expected Android 17 / API 37, got API {actual_api}")
             # Match the CTS fixture: the OS's first-use tip is not a game control.
             for command in [["input", "keyevent", "KEYCODE_WAKEUP"], ["wm", "dismiss-keyguard"],
                             ["settings", "put", "secure", "immersive_mode_confirmations", "confirmed"]]:

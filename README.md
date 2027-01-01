@@ -91,7 +91,9 @@ bash scripts/install.sh
 
 ## Локальный эмулятор
 
-Проще всего: Android Studio → Device Manager → Create Virtual Device → Pixel 9 → образ Android API 35 (ARM64 для Apple Silicon, x86_64 для Intel/AMD). Запусти эмулятор и выполни `bash scripts/install.sh`.
+Единственная версия Android для новых игровых проверок — **Android 17 / API 37**, как на семейном Pixel 9. В CI выполняется один эмуляторный job; прежние отчёты API 35/36 сохранены как история.
+
+Проще всего: Android Studio → Device Manager → Create Virtual Device → Pixel 9 → образ Android 17 / API 37 (ARM64 для Apple Silicon, x86_64 для Intel/AMD). Запусти эмулятор и выполни `bash scripts/install.sh`.
 
 Через командную строку на macOS/Linux:
 

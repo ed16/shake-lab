@@ -17,7 +17,7 @@ Copy outside Git into the private release evidence directory. Fill actual result
 | Baseline commit / tag / code / candidate hash / signed AAB hash | Pending |
 | Update commit / tag / code / candidate hash / signed AAB hash | Pending |
 | Approval reviewer and date for each candidate | Pending |
-| Main and API 35/36 smoke runs, reports, timestamps | Pending |
+| Main and API 37 smoke run, reports, timestamps | Pending |
 | Play release identifiers and availability times | Pending |
 | Enrolled adult account / device / OS / track eligibility | Pending |
 | Legacy migration needed, consent and date | Pending |
