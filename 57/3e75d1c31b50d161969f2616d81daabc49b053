@@ -1,0 +1,69 @@
+docs/PLAY_RELEASE_RECORD.md
+  s_e8cef68e2ca758::t_1f09503a0731c2 3-4
+scripts/apk.py
+  s_e8cef68e2ca758::t_e06b00f528b052 14-17,55,57-59,64,84,89,91,94,119,132-133,135
+  s_e8cef68e2ca758::t_a3b69128cb49af 150,158-159
+docs/ENGINEERING_PLAN.md
+  s_e8cef68e2ca758::t_fe0930757e392b 87
+  s_e8cef68e2ca758::t_55e51cf26d9f72 89,91
+  s_e8cef68e2ca758::t_1f09503a0731c2 90
+docs/PLAY_PILOT.md
+  s_e8cef68e2ca758::t_04c7969143da8b 3
+  s_e8cef68e2ca758::t_1f09503a0731c2 4-5
+scripts/family-apk.py
+  s_e8cef68e2ca758::t_0439ef25ab7efa 1-168
+scripts/tests/fixtures/release-manifest.txt
+  s_e8cef68e2ca758::t_e06b00f528b052 7
+scripts/tests/test_release_gates.py
+  s_e8cef68e2ca758::t_c688bed7aba9ee 11,15,28,38-48,115-164
+  s_e8cef68e2ca758::t_3852283c24fa57 165-166
+scripts/sign-family-apk.sh
+  s_e8cef68e2ca758::t_7895b6f538e089 1-11
+docs/OBTAINIUM.md
+  s_e8cef68e2ca758::t_908a386b324413 1-36
+app/build.gradle
+  s_e8cef68e2ca758::t_76aa87ae0f1da1 27,55-58
+  s_e8cef68e2ca758::t_dfc6c9858861a6 59-61
+README.md
+  s_e8cef68e2ca758::t_55e51cf26d9f72 84,86-90
+  s_e8cef68e2ca758::t_1f09503a0731c2 82,85
+docs/RELEASE.md
+  s_e8cef68e2ca758::t_1f09503a0731c2 16,20,26,82
+  s_e8cef68e2ca758::t_55e51cf26d9f72 3
+  s_e8cef68e2ca758::t_e80ae2957a8538 18
+  s_e8cef68e2ca758::t_04c7969143da8b 5,10,33
+  s_e8cef68e2ca758::t_70c8c5c4e9fcbf 4,17,19,83
+scripts/check-release.py
+  s_e8cef68e2ca758::t_a3b69128cb49af 7,11,14
+docs/LIMITED_DISTRIBUTION.md
+  s_e8cef68e2ca758::t_ab0962745cc8b7 14-15,30,45
+  s_e8cef68e2ca758::t_67caf4494139c1 1-2,4-13,16,21,23,25-29,31-35,37-44,46-54,61-66,105,111,113-118
+  s_e8cef68e2ca758::t_55e51cf26d9f72 3,102,107,110,112
+  s_e8cef68e2ca758::t_04c7969143da8b 17,19,24,55-60,68-91,104,108-109
+  s_e8cef68e2ca758::t_05e5f91b172677 18,67
+  s_e8cef68e2ca758::t_e80ae2957a8538 36,92-101,103,106
+  s_e8cef68e2ca758::t_fe0930757e392b 20,22
+docs/TESTING.md
+  s_e8cef68e2ca758::t_04c7969143da8b 63-66
+scripts/verify-play-install.py
+  s_e8cef68e2ca758::t_e06b00f528b052 12,75-76
+docs/AUTO_UPDATE.md
+  s_e8cef68e2ca758::t_1f09503a0731c2 11,15,22,32,34,42-43
+  s_e8cef68e2ca758::t_55e51cf26d9f72 3,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "573e75d1c31b50d161969f2616d81daabc49b053",
+  "prompts": {},
+  "sessions": {
+    "s_e8cef68e2ca758": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ccdc-bcd9-7531-b4f9-7090744c672a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
