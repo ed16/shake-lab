@@ -37,7 +37,8 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
                     "--name", "ShakeSmoke", "--package", image, "--device", "pixel_9",
                     "--path", str(Path(temporary) / "device")], input="no\n", text=True,
                    env=env, check=True, timeout=60)
-    result = {"status": "failed", "serial": serial, "api": args.api, "image": image}
+    result = {"status": "failed", "serial": serial, "api": args.api, "image": image,
+              "immersiveTip": "acknowledged on disposable emulator before gameplay checks"}
     with (args.output / "emulator.log").open("w") as log:
         emulator = subprocess.Popen([SDK / "emulator/emulator", "-avd", "ShakeSmoke",
                                      "-port", "5580", "-no-window", "-no-audio", "-no-snapshot",
@@ -55,7 +56,9 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
                 if time.monotonic() >= end:
                     raise TimeoutError("Emulator did not boot in 240 seconds")
                 time.sleep(2)
-            for command in [["input", "keyevent", "KEYCODE_WAKEUP"], ["wm", "dismiss-keyguard"]]:
+            # Match the CTS fixture: the OS's first-use tip is not a game control.
+            for command in [["input", "keyevent", "KEYCODE_WAKEUP"], ["wm", "dismiss-keyguard"],
+                            ["settings", "put", "secure", "immersive_mode_confirmations", "confirmed"]]:
                 subprocess.run([adb, "-s", serial, "shell", *command], check=True, timeout=15)
             subprocess.run(["bash", ROOT / "scripts/install.sh", "--apk", args.apk.resolve(),
                             "-s", serial], check=True, timeout=90)

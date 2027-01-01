@@ -18,6 +18,8 @@ Review the version-only application diff against 1.4.1. Require debug/release un
 
 The first API 35 CI attempt exposed a cold-start UI Automator readiness failure before the first gameplay assertion. The test tooling now wakes/unlocks the disposable device and retries only a bounded number of fresh UI-tree reads, deleting old dumps so a stale screen cannot pass. Persistent empty or invalid trees still fail. This changes test infrastructure only; the already signed APK is retained and its Android build-input hashes must still match the release revision.
 
+A follow-up failure screenshot showed Android's delayed first-use fullscreen tip covering the game. Disposable-emulator setup now acknowledges that system tip using the same secure-setting fixture as [Android CTS](https://android.googlesource.com/platform/cts/+/master/tests/app/AndroidTest.xml), and startup handling waits for the preparation screen while dismissing a tip if one still appears. The gameplay assertions are unchanged; runner evidence records the fixture. The original signed APK is not rebuilt or replaced.
+
 Prepare the unsigned APK from a clean checkout of that reviewed commit, sign that same file locally with the existing family key, and verify its certificate, payload and version increase against code 7. Check the signed APK and candidate-record hashes before creating public release assets. Never generate a replacement key, rebuild during signing, or replace a published version's assets.
 
 This document records the intended release; it does not assert that pending checks or publication have completed. The release page and local verification record provide actual outcomes.

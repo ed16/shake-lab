@@ -13,7 +13,7 @@ import tempfile
 import time
 
 from apk import DEFAULT_APK, ROOT, SDK, debug_apk
-from ui_dump import fresh_hierarchy
+from ui_dump import fresh_hierarchy, startup_hierarchy
 
 
 if not __debug__:
@@ -219,13 +219,7 @@ def run():
     acceleration("0:9.81:0")
     adb("shell", "am", "start", "-n", APK.component)
     sleep(1)
-    for label in ["Got it", "Понятно", "ОК"]:
-        target = find(label=label)
-        if target:
-            tap(target[1])
-            break
-
-    tree = dump()
+    tree = startup_hierarchy(dump, find, tap, sleep)
     categories = ["Выбрать стакан", "Жидкости и соки", "Фрукты и ягоды", "Мороженое и добавки", "Сладости", "Выбрать трубочку", "Наклейки на стакан"]
     rail = [find(label=label, tree=tree) for label in categories]
     check(all(rail) and len({item[1][0] for item in rail}) == 1, "Семь категорий выровнены вертикально слева")

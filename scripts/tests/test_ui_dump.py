@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ui_dump import fresh_hierarchy
+from ui_dump import fresh_hierarchy, startup_hierarchy
 
 
 class FreshHierarchy(unittest.TestCase):
@@ -42,6 +42,23 @@ class FreshHierarchy(unittest.TestCase):
             fresh_hierarchy(adb, sleep, attempts=3)
         self.assertEqual(adb.call_count, 9)
         self.assertEqual(sleep.call_count, 2)
+
+    def test_delayed_fullscreen_tip_is_dismissed_before_game_checks(self):
+        read = Mock(side_effect=["loading", "fullscreen-tip", "game"])
+        tap = Mock()
+
+        def find(label, tree):
+            if label == "Got it" and tree == "fullscreen-tip":
+                return ({}, [1, 2, 3, 4])
+            return ({}, [0, 0, 1, 1]) if label == "Выбрать стакан" and tree == "game" else None
+
+        self.assertEqual(startup_hierarchy(read, find, tap, Mock()), "game")
+        self.assertEqual(read.call_count, 3)
+        tap.assert_called_once_with([1, 2, 3, 4])
+
+    def test_unresolved_startup_still_fails(self):
+        with self.assertRaises(RuntimeError):
+            startup_hierarchy(Mock(return_value="loading"), Mock(return_value=None), Mock(), Mock(), attempts=2)
 
 
 if __name__ == "__main__":
