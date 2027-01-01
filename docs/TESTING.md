@@ -60,3 +60,7 @@ Run the gate regression tests without an SDK or signing key:
 ```bash
 python3 -m unittest discover -s scripts/tests -v
 ```
+
+## Family release device testing
+
+The release package is now `com.shakelab.family.ed16`; debug remains `com.shakelab.app.debug`. Use [the family APK workflow](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) to build a candidate with both variants' tests/lint and the packaged release policy, then sign locally with the registered key. `install.sh` is debug-only, and the Play verifier is not a family installation check. Test the signed family APK on the authorized phone without clearing data. Retain separate API 35/36 debug gameplay smoke evidence and a no-clear family N → N+1 upgrade before promotion. Local candidate/signing status does not establish those checks passed.

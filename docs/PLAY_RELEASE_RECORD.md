@@ -1,5 +1,7 @@
 # Play pilot release record template
 
+This template is for the deferred Play alternative. For the selected limited-distribution channel, use [the family release record checklist](LIMITED_DISTRIBUTION.md#release-record).
+
 Copy outside Git into the private release evidence directory. Fill actual results; leave untested items pending. Do not include passwords, tokens or private keys.
 
 | Item | Value |

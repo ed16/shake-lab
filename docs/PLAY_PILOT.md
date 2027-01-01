@@ -1,6 +1,8 @@
 # Google Play internal-testing pilot
 
-This is the delivery procedure for engineering-plan **F**. The baseline candidate is **1.4.1 / code 7**, package `com.shakelab.app`, minimum API 26, target API 36. It is not uploaded or signed for production yet. Google Play performs updates; the game stays offline with no update SDK, network permission, account, analytics or update prompts. A Git push only verifies builds.
+**Alternative channel, deferred as of 1 January 2027.** The selected family path is [free limited distribution](LIMITED_DISTRIBUTION.md), with the family package **Registered**, one key listed, and manual APK updates planned. This guide applies only if Google Play is selected later. The current build now produces the family package `com.shakelab.family.ed16`; the historical `com.shakelab.app` commands and bundle identity below require a separate reviewed Play configuration before use. Do not upload the current family bundle as that old package.
+
+This is the Play delivery procedure originally prepared for engineering-plan **F**. The baseline candidate is **1.4.1 / code 7**, package `com.shakelab.app`, minimum API 26, target API 36. It is not uploaded or signed for production yet. Google Play performs updates; the game stays offline with no update SDK, network permission, account, analytics or update prompts. A Git push only verifies builds.
 
 ## 1. Set up your Play account and app
 

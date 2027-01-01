@@ -11,8 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_HOME", ROOT / ".tooling/android-sdk"))
 TOOLS = SDK / "build-tools/35.0.0"
 DEFAULT_APK = ROOT / "artifacts/shake-lab-debug.apk"
-RELEASE_ID = "com.shakelab.app"
-DEBUG_ID = RELEASE_ID + ".debug"
+NAMESPACE = "com.shakelab.app"
+PLAY_ID = NAMESPACE
+RELEASE_ID = "com.shakelab.family.ed16"
+DEBUG_ID = NAMESPACE + ".debug"
 ANDROID = "http://schemas.android.com/apk/res/android:"
 
 
@@ -50,14 +52,16 @@ def packaged_xml(path, name):
         [TOOLS / "aapt2", "dump", "xmltree", path, "--file", name], text=True, timeout=30))
 
 
-def check_manifest(root):
+def check_manifest(root, expected_package=RELEASE_ID):
     applications = root.findall("application")
-    if root.tag != "manifest" or root.get("package") != RELEASE_ID or len(applications) != 1:
+    if expected_package not in {RELEASE_ID, PLAY_ID}:
+        raise ValueError("Unknown release channel")
+    if root.tag != "manifest" or root.get("package") != expected_package or len(applications) != 1:
         raise ValueError("Expected one release application")
     sdk = root.find("uses-sdk")
     if (sdk is None or sdk.get(ANDROID + "minSdkVersion") != "26"
             or int(sdk.get(ANDROID + "targetSdkVersion", "0")) < 36):
-        raise ValueError("Play release requires min SDK 26 and target SDK at least 36")
+        raise ValueError("Release requires min SDK 26 and target SDK at least 36")
     app = applications[0]
     if (app.get(ANDROID + "debuggable", "false") != "false"
             or app.get(ANDROID + "testOnly", "false") != "false"
@@ -77,17 +81,17 @@ def check_manifest(root):
             raise ValueError("Every component must explicitly declare exported")
         if value == "true":
             exported.append((node.tag, node.get(ANDROID + "name")))
-    if exported != [("activity", RELEASE_ID + ".MainActivity")]:
+    if exported != [("activity", NAMESPACE + ".MainActivity")]:
         raise ValueError(f"Unexpected exported components: {exported}")
     return sorted(permissions)
 
 
-def release_manifest(path):
+def release_manifest(path, expected_package=RELEASE_ID):
     apk = inspect(path)
-    if apk.debug or apk.package != RELEASE_ID:
+    if apk.debug or apk.package != expected_package:
         raise ValueError("Expected a release APK")
     manifest = packaged_xml(path, "AndroidManifest.xml")
-    permissions = check_manifest(manifest)
+    permissions = check_manifest(manifest, expected_package)
     return {"package": apk.package, "version": apk.version, "versionCode": apk.code,
             "minSdk": 26, "targetSdk": int(manifest.find("uses-sdk").get(ANDROID + "targetSdkVersion")),
             "permissions": permissions, "debuggable": False, "allowBackup": False,
@@ -112,7 +116,7 @@ def inspect(path):
         [TOOLS / "aapt2", "dump", "badging", path], text=True, timeout=30)
     package = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", output, re.M)
     activities = re.findall(r"^launchable-activity: name='([^']+)'", output, re.M)
-    if not package or activities != [RELEASE_ID + ".MainActivity"]:
+    if not package or activities != [NAMESPACE + ".MainActivity"]:
         raise ValueError("Expected the Shake Lab launcher")
     name, code, version = package.groups()
     return Apk(name, activities[0], version, int(code), "application-debuggable" in output.splitlines())
@@ -125,10 +129,10 @@ def debug_apk(path):
     return apk
 
 
-def verify_release(path, expected, previous):
-    release_manifest(path)
+def verify_release(path, expected, previous, expected_package=RELEASE_ID):
+    release_manifest(path, expected_package)
     apk = inspect(path)
-    if apk.package != RELEASE_ID or apk.debug or apk.code <= previous:
+    if previous < 0 or apk.package != expected_package or apk.debug or apk.code <= previous:
         raise ValueError("Expected a non-debuggable Shake Lab release with a higher version code")
     output = subprocess.check_output(
         [TOOLS / "apksigner", "verify", "--print-certs", path], text=True, timeout=60)
@@ -143,6 +147,7 @@ if __name__ == "__main__":
     parser.add_argument("apk", type=Path)
     parser.add_argument("--release-sha256", help="Trusted app signing certificate SHA-256")
     parser.add_argument("--previous-code", type=int)
+    parser.add_argument("--channel", choices=["family", "play"], default="family")
     args = parser.parse_args()
     try:
         if args.release_sha256 is None and args.previous_code is None:
@@ -150,6 +155,7 @@ if __name__ == "__main__":
         elif not args.release_sha256 or args.previous_code is None or args.previous_code < 0:
             parser.error("Supply both --release-sha256 and a nonnegative --previous-code")
         else:
-            verify_release(args.apk, args.release_sha256, args.previous_code)
+            verify_release(args.apk, args.release_sha256, args.previous_code,
+                           expected_package=RELEASE_ID if args.channel == "family" else PLAY_ID)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"APK verification failed: {error}\n")

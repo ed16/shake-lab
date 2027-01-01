@@ -8,10 +8,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
-from apk import ANDROID, check_manifest, xmltree
+from apk import ANDROID, PLAY_ID, RELEASE_ID, check_manifest, xmltree
 
 
 def load(name):
@@ -24,6 +25,7 @@ def load(name):
 candidate = load("release-candidate")
 signing = load("sign-candidate")
 play = load("verify-play-install")
+family = load("family-apk")
 
 
 class ManifestGate(unittest.TestCase):
@@ -32,6 +34,17 @@ class ManifestGate(unittest.TestCase):
 
     def test_packaged_manifest(self):
         self.assertEqual(check_manifest(self.root), ["android.permission.VIBRATE"])
+
+    def test_release_identity_is_separate_from_launcher(self):
+        self.assertEqual(self.root.get("package"), RELEASE_ID)
+        self.root.set("package", PLAY_ID)
+        with self.assertRaises(ValueError):
+            check_manifest(self.root)
+        check_manifest(self.root, expected_package=PLAY_ID)
+        self.root.set("package", RELEASE_ID)
+        self.root.find("application/activity").set(ANDROID + "name", RELEASE_ID + ".MainActivity")
+        with self.assertRaises(ValueError):
+            check_manifest(self.root)
 
     def test_play_sdk_policy(self):
         for field, value in [("targetSdkVersion", "35"), ("targetSdkVersion", "0"),
@@ -97,6 +110,58 @@ class PlayUpgrade(unittest.TestCase):
             with self.subTest(field=field, value=value):
                 with self.assertRaises(ValueError):
                     play.compare(before, dict(after, **{field: value}))
+
+
+class FamilyCandidate(unittest.TestCase):
+    def test_candidate_tampering_and_missing_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            manifest = {"package": RELEASE_ID, "version": "1.4.1", "versionCode": 7}
+            (directory / "family-unsigned.apk").write_bytes(b"unsigned")
+            (directory / "manifest.json").write_text(json.dumps(manifest))
+            (directory / "build.log").write_text("passed")
+            for variant in ["debug", "release"]:
+                tests = directory / "tests" / variant
+                tests.mkdir(parents=True)
+                (tests / "TEST-model.xml").write_text('<testsuite tests="40" failures="0" errors="0" skipped="0"/>')
+                (directory / f"lint-{variant}.xml").write_text('<issues/>')
+            record = dict(manifest, status="local-verified-unsigned",
+                          files={str(p.relative_to(directory)): family.digest(p)
+                                 for p in directory.rglob("*") if p.is_file()})
+            with patch.object(family, "release_manifest", return_value=manifest):
+                family.validate_candidate(directory, record)
+                for name in record["files"]:
+                    with self.subTest(name=name):
+                        original = (directory / name).read_bytes()
+                        (directory / name).write_bytes(b"tampered")
+                        with self.assertRaises(ValueError):
+                            family.validate_candidate(directory, record)
+                        (directory / name).write_bytes(original)
+                for change in [{"status": "failed"}, {"package": PLAY_ID}, {"files": {}}]:
+                    with self.assertRaises(ValueError):
+                        family.validate_candidate(directory, dict(record, **change))
+
+    def test_failed_or_skipped_tests_and_lint_block_signing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            report = directory / "TEST-model.xml"
+            lint = directory / "lint.xml"
+            lint.write_text('<issues/>')
+            for result in ['tests="0"', 'tests="40" failures="1"',
+                           'tests="40" errors="1"', 'tests="40" skipped="1"']:
+                report.write_text(f'<testsuite {result}/>')
+                with self.assertRaises(ValueError):
+                    family.check_reports(directory, lint)
+            report.write_text('<testsuite tests="40"/>')
+            lint.write_text('<issues><issue severity="Warning"/></issues>')
+            with self.assertRaises(ValueError):
+                family.check_reports(directory, lint)
+
+    def test_registered_fingerprint_validation(self):
+        self.assertEqual(family.fingerprint("AA:" * 31 + "AA"), "a" * 64)
+        for value in ["", "debug", "g" * 64, "a" * 63]:
+            with self.assertRaises(ValueError):
+                family.fingerprint(value)
 
 
 class CandidateGate(unittest.TestCase):

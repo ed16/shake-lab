@@ -24,7 +24,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.shakelab.app'
+        applicationId 'com.shakelab.family.ed16'
         minSdk 26
         targetSdk 36
         versionCode 7
@@ -43,15 +43,19 @@ android {
         }
     }
     buildTypes {
-        debug {
-            applicationIdSuffix '.debug'
-        }
         release {
             minifyEnabled false
         }
     }
     lint {
         abortOnError true
+    }
+}
+
+// Keep existing developer installs separate from the registered family release.
+androidComponents {
+    onVariants(selector().withBuildType('debug')) { variant ->
+        variant.applicationId.set('com.shakelab.app.debug')
     }
 }
 

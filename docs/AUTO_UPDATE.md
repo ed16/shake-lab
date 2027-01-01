@@ -1,6 +1,6 @@
 # Automatic updates for Shake Lab
 
-**Pilot implementation · Google Play internal testing.** Follow the [Play Console and phone walkthrough](PLAY_PILOT.md). Version 1.4.1 / code 7 targets API 36; build and emulator CI cover the pilot, and a read-only device verifier captures Play-installed baseline/update records. Enrollment, production signing and an observed automatic upgrade are still pending. [Signing and migration](RELEASE.md) must be complete before the pilot. The direct APK option below is an alternative if the distribution choice changes.
+**Current choice, 1 January 2027 · Free limited distribution with public GitHub releases and Obtainium.** Follow the [family distribution guide](LIMITED_DISTRIBUTION.md). Android Developer Console shows `com.shakelab.family.ed16` as **Registered**, with **1 key** listed. **My Pixel 9** is **Authorized**, added 1 January 2027 (1 of 50 devices). The release application ID and APK checks now use the registered family package, while debug keeps its existing ID. A local unsigned candidate passed unit tests, lint and manifest checks. The user completed registered-key signing and the APK certificate/hash were verified; the user confirmed phone installation after Telegram delivery. The user confirmed the physical gameplay checks work. [Obtainium setup](OBTAINIUM.md), a no-clear upgrade test and observed background delivery remain pending. Current version is 1.4.1 / code 7 targeting API 36. Registration alone does not provide automatic delivery. The earlier [Play pilot](PLAY_PILOT.md) remains an alternative; automatic updates remain an unmet goal.
 
 **Parent story.** I want the phone to receive approved new versions without connecting a cable or downloading every build myself. My child can open the game offline, make a drink and finish playing without an update prompt.
 
@@ -8,18 +8,18 @@
 
 | Installation | What happens when a newer version is available | Cost and limits |
 |---|---|---|
-| **Recommended** · Google Play | Play can install the eligible release automatically according to the adult's [auto-update preferences](https://support.google.com/googleplay/answer/113412?hl=en). | Requires Play distribution and an eligible account and device. Play controls timing. The game needs no update SDK or network permission for this mode. |
-| Direct, release-signed APK | An optional automatic check can tell the adult about a newer version. The adult opens the trusted download page and confirms installation through Android. | Requires a separate feed and adds network access to this variant. Installation remains manual. |
+| Alternative · Google Play | Play can install the eligible release automatically according to the adult's [auto-update preferences](https://support.google.com/googleplay/answer/113412?hl=en). | Requires Play distribution and an eligible account and device. Play controls timing. The game needs no update SDK or network permission for this mode. |
+| **Selected** · Limited distribution, GitHub Releases + Obtainium | Obtainium checks the public release source; eligible updates can install in the background after installer setup. First adoption from Telegram may need manual confirmation. | Free distribution to authorized devices. The game stays offline; Obtainium performs network checks separately. See [setup and delivery test](OBTAINIUM.md). |
 | Local debug APK | No checks, prompts or release credentials. | Keep the current developer workflow. |
 
-### First delivery through Play
+### Alternative: first delivery through Play
 
 1. Prepare an Android App Bundle with a stable package ID and Play App Signing. Compile and target SDK are now 36 under the [current Play target API policy](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en). Recheck the requirement before publishing. SDK setup and CI use platform 36; minimum SDK stays 26. Verify Back, fullscreen insets and tilt on [Android 16](https://developer.android.com/about/versions/16/behavior-changes-16). Review [Families policies](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) and any applicable disclosures before wider rollout.
 2. Pilot on an [internal test track](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en). An adult opts in, migrates any old debug install once and installs the baseline from Play. Document where to enable auto-update on the game's Play Store page. No public launch is required for this pilot.
 3. Offer the next tested build to the same track with a strictly higher integer `versionCode`. Use `versionName` for display only. [Play eligibility](https://developer.android.com/google/play/app-updates) determines which account and device receive it. A Git push or successful debug build never offers an update.
 4. Leave gameplay unchanged. If Play is unavailable, delayed or auto-update is disabled, launch normally. The adult can update from Play later. Keep the Play build on [Play's update mechanism](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en).
 
-### Optional in-app availability notice
+### Future option: in-app availability notice
 
 Add this only if adults need to know about a release from inside the app. It requires a new parent area. For Play use the [flexible update flow for Java](https://developer.android.com/guide/playcore/in-app-updates/kotlin-java) in the Play build only. Review the dependency and merged manifest before changing the current no-runtime-libraries claim.
 
@@ -29,9 +29,9 @@ Add this only if adults need to know about a release from inside the app. It req
 - **Complete.** After adult consent, Play downloads in the background. Reconcile any pending download on resume regardless of the check interval. Unregister listeners when leaving the lifecycle. If downloaded, show “Перезапустить и обновить” only after the adult returns. Call `completeUpdate()` only on confirmation at a safe point. Cancel, low storage and errors leave the current build playable.
 - **Safe point.** Require the resumed [activity](../app/src/main/java/com/shakelab/app/MainActivity.java#L343-L376), [`CREATE`](../app/src/main/java/com/shakelab/app/ShakeState.java#L10) with no ingredients, no pending pour and no mix request. Recheck before any app-initiated installation or restart. `EMPTY` still offers a refill. A process restart begins a new game, so never schedule a restart from the frame loop or a download callback.
 
-### If the family keeps installing APKs directly
+### Future option: notices for direct APK delivery
 
-Keep the offline build available. For an opt-in connected variant, reuse the parent area and check interval above. Fetch only bounded, signed metadata over HTTPS from a fixed, approved host. Validate the signature using a bundled public key, package, channel, expiry, minimum SDK and higher version code before showing a notice. Fail closed on invalid responses, redirects to other hosts or timeouts. Review the host's data retention and document network access.
+The selected family delivery starts with manual updates as described in [LIMITED_DISTRIBUTION.md](LIMITED_DISTRIBUTION.md). The following connected variant is unimplemented design work. Keep the offline build available. For an opt-in connected variant, reuse the parent area and check interval above. Fetch only bounded, signed metadata over HTTPS from a fixed, approved host. Validate the signature using a bundled public key, package, channel, expiry, minimum SDK and higher version code before showing a notice. Fail closed on invalid responses, redirects to other hosts or timeouts. Review the host's data retention and document network access.
 
 Open a fixed, trusted download page only after adult confirmation. Publish the verified, release-signed APK before announcing it. Android handles [source approval and installation](https://developer.android.com/distribute/marketing-tools/alternative-distribution). Keep `REQUEST_INSTALL_PACKAGES` out of the game. Never put a GitHub token in the APK or use ephemeral CI artifacts as a feed. If no approved host exists, retain manual distribution.
 
@@ -39,7 +39,8 @@ Open a fixed, trusted download page only after adult confirmation. Publish the v
 
 | Scenario | Expected result |
 |---|---|
-| Play baseline N, eligible N+1, auto-update enabled | Observe an actual automatic upgrade on an enrolled Play device. Record the before/after codes, signer and track. Verify the app opens offline. A manual installation alone does not demonstrate auto-update. |
+| Selected family APK baseline N → N+1 | Registered family package and certificate, higher code, adult-confirmed installation without uninstall/data clear, and offline gameplay verified. This demonstrates manual updating only. |
+| Alternative Play baseline N, eligible N+1, auto-update enabled | Observe an actual automatic upgrade on an enrolled Play device. Record the before/after codes, signer and track. Verify the app opens offline. A manual installation alone does not demonstrate auto-update. |
 | Offline, Play missing, update disabled, same or older code, or outside rollout | No app-initiated installation or blocked startup. An installed game remains usable. |
 | Playing, queued pour, mixing, drinking, refill or background | No app-triggered prompt, outbound navigation, forced restart or reset. Pause and resume still work. |
 | Optional notice, cancellation, deferral, interrupted download or process recreation | Check interval and deferral work, no duplicate prompt, pending download is recovered, adult can retry. |

@@ -9,7 +9,7 @@ import re
 import subprocess
 import tempfile
 
-from apk import RELEASE_ID, SDK, TOOLS, inspect, verify_release
+from apk import PLAY_ID as RELEASE_ID, SDK, TOOLS, inspect, verify_release
 
 
 def compare(baseline, current):
@@ -72,7 +72,8 @@ def main():
                 base = local
         if base is None:
             raise ValueError("No installed base.apk")
-        verify_release(base, fingerprint, baseline["versionCode"] if baseline else 0)
+        verify_release(base, fingerprint, baseline["versionCode"] if baseline else 0,
+                       expected_package=RELEASE_ID)
         apk = inspect(base)
         if apk.code != args.expected_code:
             raise ValueError("Installed version does not match the intended track release")

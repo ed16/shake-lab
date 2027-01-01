@@ -1,29 +1,36 @@
 # Shake Lab release identity
 
-The pilot uses Google Play internal testing. No production key or Play release has been created. Keep the game offline. Follow the [Play Console walkthrough](PLAY_PILOT.md) and [release record template](PLAY_RELEASE_RECORD.md). Version 1.4.1 / code 7 now compiles and targets API 36 with minimum API 26; actual Play delivery is still pending.
+**Current channel, 1 January 2027: free limited distribution with direct signed APK delivery.** The console shows `com.shakelab.family.ed16` as **Registered**, with **1 key** listed. Follow [the family distribution guide](LIMITED_DISTRIBUTION.md) for status, signing-key custody and remaining work. Package registration and **My Pixel 9** authorization are confirmed (1 of 50 devices, added 1 January 2027); the signed family APK certificate now matches the registered fingerprint, and the user confirmed installation on Pixel 9 after Telegram delivery. The user reported the requested physical gameplay checks working; on-device identity inspection and upgrade testing remain pending. [Obtainium](OBTAINIUM.md) with public GitHub Releases is now the selected update source. Current code is 1.4.1 / code 7, minimum API 26, compile/target API 36; release uses the family ID and debug retains `com.shakelab.app.debug`. The local device-test APK is signed and verified; its receipt and hash are recorded in the family guide.
+
+The Play-specific procedures below are retained for the [alternative Play pilot](PLAY_PILOT.md). Current packaged-release checks default to the family ID. Use [the family APK workflow](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) for local direct-install signing. The older `sign-candidate.py` still produces an AAB, and `verify-play-install.py` explicitly checks the old Play identity and Play installer. Those are not the family APK signing/install workflow. A local device-test candidate does not satisfy release-promotion review, smoke or no-clear upgrade requirements.
 
 | Install | Package | Signing authority |
 |---|---|---|
 | Shake Lab Debug | `com.shakelab.app.debug` | Developer's local debug keystore |
+| Family release | `com.shakelab.family.ed16` | Custodian-held app-signing key; registered package lists 1 key, local certificate matching pending |
 | Legacy debug | `com.shakelab.app` | Original developer's debug keystore |
 | Shake Lab via Play | `com.shakelab.app` | Play App Signing |
 
 Keep the Android namespace and launcher class `com.shakelab.app.MainActivity` unchanged. The new debug build can coexist with either package using the original ID. The legacy build and Play build cannot coexist. Follow the [adult migration instructions](../README.md#переход-со-старой-отладочной-версии) before replacing the legacy installation. Removing an app erases its local data.
 
-## Key ownership and recovery
+## Family key ownership and recovery
+
+Use the exact app-signing key corresponding to the fingerprint submitted for the family package. The setup instructions used `$HOME/.shake-lab-signing/family-release.p12`, alias `shake-family`; the file exists; the user supplied its registered public fingerprint, and signing verifies the actual certificate match. The user completed local signing and the certificate match has been independently verified on the signed APK. Keep an encrypted backup outside the checkout with passwords stored separately. Record the custodian and recovery contact privately. Do not generate a replacement or reuse a debug key for the registered package. See [the family key procedure](LIMITED_DISTRIBUTION.md#permanent-family-signing-key). The new family package can coexist with both old packages; no uninstall is required, and no data transfer is implemented.
+
+## Alternative Play key ownership and recovery
 
 The Play account owner should enroll in [Play App Signing](https://developer.android.com/studio/publish/app-signing) and have Google generate and hold the app signing key. Designate an upload custodian and a recovery contact before the first upload. The custodian signs AABs on a trusted maintainer machine using a separate upload key. Keep the keystore outside this checkout with an encrypted, access-controlled backup and separate password storage. Never put keys or passwords in Git, CI logs, caches or artifacts. Never use a debug key for either role.
 
 Before promotion, record the named owner, custodian, recovery contact and both public SHA-256 certificate fingerprints from Play Console in the release record. These assignments and production fingerprints are pending enrollment. Store the public upload certificate with the record. Check the fingerprints independently of the files being tested. If the upload key is lost or compromised, stop uploads, have the owner request an upload key reset, then replace the trusted upload certificate and verify the replacement. Escalate app signing key concerns to the Play account owner through Play Console.
 
-## Verify the two signatures separately
+## Play: verify the two signatures separately
 
 From the repository root in Bash, set the paths and trusted values from the release record. Use the highest previously published version code for the intended app, or 0 for the first release. Each command must succeed.
 
 ```bash
 source scripts/env.sh
 bash scripts/verify-upload.sh "$SIGNED_AAB" "$TRUSTED_UPLOAD_CERT"
-python3 scripts/apk.py "$PLAY_BASE_APK" --release-sha256 "$PLAY_APP_SHA256" --previous-code "$LAST_CODE"
+python3 scripts/apk.py "$PLAY_BASE_APK" --channel play --release-sha256 "$PLAY_APP_SHA256" --previous-code "$LAST_CODE"
 ```
 
 The first command checks the JAR signature against a public upload certificate in DER or PEM format. The second checks an APK's signature, package, launcher, debugging flag and increasing code. Obtain the installed base APK from the enrolled test device using `adb -s "$SERIAL" shell pm path com.shakelab.app` and `adb -s "$SERIAL" pull` with the returned base.apk path. Check any delivered splits against the same app signing certificate with `apksigner verify --print-certs`. An upload certificate is not evidence of Play delivery.
@@ -71,5 +78,7 @@ A missing key, failed candidate, expired smoke evidence or changed evidence file
 Immediately before manual internal-track upload, recheck `signed.json`, the signed AAB SHA-256, current highest published code and the original review approval. Upload only `release-signed.aab` from this candidate directory; never rebuild between verification and promotion. After Play processing, verify the delivered APK against the Play app-signing certificate separately using [the read-only pilot verifier](PLAY_PILOT.md#5-capture-the-baseline-on-the-enrolled-phone). Keep candidate records, reports, smoke evidence and the Play release ID together as the release record. Play enrollment, production custodians/fingerprints, Android 16 device verification and an actual Play delivery test are still prerequisites.
 
 ## Stop and recover a rollout
+
+For the selected direct APK channel, stop sharing the affected APK and ship a verified correction with a higher code signed by the same trusted key. Retain the installed game and do not clear data or downgrade. The following console rollout actions apply only to Play.
 
 If a check fails before upload, stop and correct the candidate; do not waive a failed gate. If a staged rollout causes a regression, halt the rollout in Play Console and record the affected version, candidate hashes and evidence. Already updated devices cannot install a lower version code. Prepare a corrected build with a higher code, repeat all gates and the no-clear upgrade check from the affected version, and promote the newly verified candidate. Do not uninstall or clear user data as a recovery step. For key incidents, follow the ownership and recovery procedure above.
