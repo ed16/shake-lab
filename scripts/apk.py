@@ -69,8 +69,22 @@ def check_manifest(root, expected_package=RELEASE_ID):
             or app.get(ANDROID + "fullBackupContent") != "false"):
         raise ValueError("Release debugging, test-only mode or backup policy changed")
     permissions = {n.get(ANDROID + "name") for n in root if n.tag.startswith("uses-permission")}
-    if permissions != {"android.permission.VIBRATE"}:
+    base_permissions = {"android.permission.VIBRATE"}
+    update_permissions = base_permissions | {
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+    }
+    updater = expected_package == RELEASE_ID and permissions == update_permissions
+    if permissions != base_permissions and not updater:
         raise ValueError(f"Permissions require review: {sorted(permissions, key=str)}")
+    expected_update_components = {
+        ("service", NAMESPACE + ".FamilyUpdateJob"): "android.permission.BIND_JOB_SERVICE",
+        ("receiver", NAMESPACE + ".FamilyUpdateResult"): None,
+    }
+    actual_update_components = {}
     exported = []
     for node in app:
         if node.tag not in {"activity", "activity-alias", "service", "receiver", "provider"}:
@@ -79,8 +93,13 @@ def check_manifest(root, expected_package=RELEASE_ID):
         value = node.get(ANDROID + "exported")
         if value not in {"true", "false"}:
             raise ValueError("Every component must explicitly declare exported")
+        component = (node.tag, node.get(ANDROID + "name"))
         if value == "true":
-            exported.append((node.tag, node.get(ANDROID + "name")))
+            exported.append(component)
+        if component in expected_update_components:
+            actual_update_components[component] = node.get(ANDROID + "permission")
+    if actual_update_components != (expected_update_components if updater else {}):
+        raise ValueError("Family updater components do not match the permission policy")
     if exported != [("activity", NAMESPACE + ".MainActivity")]:
         raise ValueError(f"Unexpected exported components: {exported}")
     return sorted(permissions)

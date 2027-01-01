@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -74,6 +75,35 @@ class ManifestGate(unittest.TestCase):
                 root.append(node)
                 with self.assertRaises(ValueError):
                     check_manifest(root)
+
+    def test_family_updater_overlay_requires_complete_private_components(self):
+        manifest_path = SCRIPTS.parent / "app/src/release/AndroidManifest.xml"
+        overlay = ET.parse(manifest_path).getroot()
+        for node in overlay.iter():
+            node.attrib = {key.replace("{http://schemas.android.com/apk/res/android}", ANDROID): value
+                           for key, value in node.attrib.items()}
+        for permission in overlay.findall("uses-permission"):
+            self.root.append(copy.deepcopy(permission))
+        for component in overlay.find("application"):
+            node = copy.deepcopy(component)
+            node.set(ANDROID + "name", "com.shakelab.app" + node.get(ANDROID + "name"))
+            self.root.find("application").append(node)
+
+        self.assertIn("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+                      check_manifest(self.root))
+        play_root = copy.deepcopy(self.root)
+        play_root.set("package", PLAY_ID)
+        with self.assertRaises(ValueError):
+            check_manifest(play_root, expected_package=PLAY_ID)
+
+        service = self.root.find("application/service")
+        service.set(ANDROID + "exported", "true")
+        with self.assertRaises(ValueError):
+            check_manifest(self.root)
+        service.set(ANDROID + "exported", "false")
+        del service.attrib[ANDROID + "permission"]
+        with self.assertRaises(ValueError):
+            check_manifest(self.root)
 
     def test_exported_service_and_implicit_provider_rejected(self):
         for tag, exported in [("service", "true"), ("provider", None), ("receiver", None)]:

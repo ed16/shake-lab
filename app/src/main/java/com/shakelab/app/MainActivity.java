@@ -1,6 +1,7 @@
 package com.shakelab.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -143,6 +144,12 @@ public final class MainActivity extends Activity implements SensorEventListener,
             if (category == Tray.STRAW) applyArt(button, new StrawArt(GlassDecorations.Straw.RAINBOW), 53,
                     selected ? 0xFFFFDE8B : 0xFFFFFCF5, 0xFFE9DCC8);
             button.setSelected(selected); button.setEnabled(!mixing);
+            if (category == Tray.GLASS && FamilyUpdates.supported(this)) {
+                button.setOnLongClickListener(view -> {
+                    FamilyUpdates.authenticate(this);
+                    return true;
+                });
+            }
             button.setOnClickListener(v -> {
                 if (category == tray) { bounce(v); return; }
                 if (carousel != null) scrollPositions.put(tray, carousel.getScrollX());
@@ -343,8 +350,16 @@ public final class MainActivity extends Activity implements SensorEventListener,
     @Override protected void onResume() {
         super.onResume(); resumed = true; lastFrame = 0; uprightSeen = false; hasGravity = false;
         if (sensor != null) sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+        if (FamilyUpdates.enabled(this)) FamilyUpdates.schedule(this);
         Choreographer.getInstance().postFrameCallback(this);
     }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FamilyUpdates.CREDENTIAL_REQUEST && resultCode == RESULT_OK) {
+            FamilyUpdates.showSettings(this);
+        }
+    }
+
     @Override protected void onPause() {
         resumed = false; demoTilt = 0; sensors.unregisterListener(this);
         Choreographer.getInstance().removeFrameCallback(this); super.onPause();

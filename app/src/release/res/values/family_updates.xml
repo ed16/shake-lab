@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="family_updates_title">Фоновые обновления</string>
+    <string name="family_updates_credential">Подтвердите доступ к настройкам обновления</string>
+    <string name="family_updates_lock_needed">Для настройки обновлений установите блокировку экрана.</string>
+    <string name="family_updates_enable">Включить</string>
+    <string name="family_updates_disable">Выключить</string>
+    <string name="family_updates_enabled">Shake Lab проверяет GitHub примерно раз в сутки через сеть без тарификации. Android устанавливает обновление, когда игра не на переднем плане.</string>
+    <string name="family_updates_disabled">Shake Lab сможет проверять GitHub и устанавливать подписанные обновления в фоне, если вы включите эту настройку.</string>
+    <string name="family_updates_permission">Разрешите установку из этого источника в настройках Android.</string>
+    <string name="family_updates_system_settings">Настройки Android</string>
+    <string name="family_updates_manual">Для последней версии Android запросил подтверждение установки. Её можно скачать со страницы релизов Shake Lab и установить вручную.</string>
+    <string name="family_updates_error">Android не запланировал проверку. Попробуйте снова.</string>
+    <string name="family_updates_settings_error">Настройки установки недоступны на этом устройстве.</string>
+</resources>
