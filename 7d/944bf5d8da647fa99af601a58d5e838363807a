@@ -1,0 +1,21 @@
+docs/RELEASE_1.4.4.md
+  s_d4577a70d5d9bb::t_24563cefebad9d 28-35
+scripts/smoke-emulator.py
+  s_d4577a70d5d9bb::t_0dfaa16776fac3 247-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7d944bf5d8da647fa99af601a58d5e838363807a",
+  "prompts": {},
+  "sessions": {
+    "s_d4577a70d5d9bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d1fc-da88-77d1-8de9-58a4f8d410a9",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
