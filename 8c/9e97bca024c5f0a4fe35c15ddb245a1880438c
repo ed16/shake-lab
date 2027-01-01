@@ -1,0 +1,27 @@
+scripts/run-emulator-smoke.py
+  s_e8cef68e2ca758::t_c4893e4c31dfe6 58-59
+scripts/smoke-emulator.py
+  s_e8cef68e2ca758::t_c4893e4c31dfe6 16,63
+docs/RELEASE_1.4.2.md
+  s_e8cef68e2ca758::t_20cc7f88b5c1ff 19-20
+scripts/ui_dump.py
+  s_e8cef68e2ca758::t_c4893e4c31dfe6 1-21
+scripts/tests/test_ui_dump.py
+  s_e8cef68e2ca758::t_c4893e4c31dfe6 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8c9e97bca024c5f0a4fe35c15ddb245a1880438c",
+  "prompts": {},
+  "sessions": {
+    "s_e8cef68e2ca758": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ccdc-bcd9-7531-b4f9-7090744c672a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
