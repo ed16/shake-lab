@@ -84,7 +84,11 @@ Key-free local records, reports, source archive, signed test bundle and smoke sc
 
 ### F. Deliver updates
 
-Pilot one channel using the [feature description and acceptance tests](AUTO_UPDATE.md). For Play, plan the API 36 migration before submission. For direct distribution, keep the current offline APK available while evaluating an opt-in check. Do not expose this private repository to make updates work.
+The selected channel is Google Play internal testing. Version 1.4.1 / code 7 compiles and targets API 36; minimum API 26, AGP 8.9.2, offline gameplay and dependencies remain unchanged. Local setup and CI install platform 36. Disposable emulator CI now covers APIs 35 and 36, and the packaged release gate rejects target SDK below 36 or a changed minimum SDK. The [Play walkthrough](PLAY_PILOT.md), [release record template](PLAY_RELEASE_RECORD.md) and read-only `verify-play-install.py` cover enrollment, signing, first-install migration and baseline/update verification. Do not expose this private repository to make updates work.
+
+**Implementation is separate from pilot acceptance.** Play enrollment, production key custody, API 35/36 emulator results for the reviewed release commit and a physical Play-delivered N → N+1 auto-update remain pending. Follow [the feature acceptance tests](AUTO_UPDATE.md); a manual upgrade or two version snapshots alone cannot prove automatic delivery.
+
+**Local verification, 31 December 2026.** Both API 36 variants passed 40 unit tests each, lint reported zero issues, and debug/release APK plus release AAB packaging passed. The packaged release gate confirmed code 7, target API 36, minimum API 26 and the existing permission/export/backup policy. All 12 gate regressions and actionlint passed. The combined Gradle invocation completed in 4 s with cached dependencies (48 tasks executed, 58 up-to-date). Logs: ignored `.tooling/step-f-build.log` and `.tooling/step-f-sdk.log`. Only 4.8 GiB was free before SDK installation, below the fresh emulator's documented 8 GiB requirement; no local API 36 emulator or real Play-delivery result is claimed. No production keys, tags or uploads were created.
 
 ### G. Small follow-ups
 

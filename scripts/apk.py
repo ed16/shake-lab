@@ -54,6 +54,10 @@ def check_manifest(root):
     applications = root.findall("application")
     if root.tag != "manifest" or root.get("package") != RELEASE_ID or len(applications) != 1:
         raise ValueError("Expected one release application")
+    sdk = root.find("uses-sdk")
+    if (sdk is None or sdk.get(ANDROID + "minSdkVersion") != "26"
+            or int(sdk.get(ANDROID + "targetSdkVersion", "0")) < 36):
+        raise ValueError("Play release requires min SDK 26 and target SDK at least 36")
     app = applications[0]
     if (app.get(ANDROID + "debuggable", "false") != "false"
             or app.get(ANDROID + "testOnly", "false") != "false"
@@ -82,8 +86,10 @@ def release_manifest(path):
     apk = inspect(path)
     if apk.debug or apk.package != RELEASE_ID:
         raise ValueError("Expected a release APK")
-    permissions = check_manifest(packaged_xml(path, "AndroidManifest.xml"))
+    manifest = packaged_xml(path, "AndroidManifest.xml")
+    permissions = check_manifest(manifest)
     return {"package": apk.package, "version": apk.version, "versionCode": apk.code,
+            "minSdk": 26, "targetSdk": int(manifest.find("uses-sdk").get(ANDROID + "targetSdkVersion")),
             "permissions": permissions, "debuggable": False, "allowBackup": False,
             "exported": [apk.activity]}
 

@@ -78,5 +78,5 @@ source scripts/env.sh
 export ANDROID_HOME="$SHAKE_SETUP_ROOT/.tooling/android-sdk"
 echo "Далее Android SDK предложит принять лицензии Google."
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0'
 echo "Готово. Сборка: bash scripts/build-apk.sh"

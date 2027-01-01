@@ -23,6 +23,7 @@ def load(name):
 
 candidate = load("release-candidate")
 signing = load("sign-candidate")
+play = load("verify-play-install")
 
 
 class ManifestGate(unittest.TestCase):
@@ -31,6 +32,15 @@ class ManifestGate(unittest.TestCase):
 
     def test_packaged_manifest(self):
         self.assertEqual(check_manifest(self.root), ["android.permission.VIBRATE"])
+
+    def test_play_sdk_policy(self):
+        for field, value in [("targetSdkVersion", "35"), ("targetSdkVersion", "0"),
+                             ("minSdkVersion", "27")]:
+            with self.subTest(field=field, value=value):
+                root = copy.deepcopy(self.root)
+                root.find("uses-sdk").set(ANDROID + field, value)
+                with self.assertRaises(ValueError):
+                    check_manifest(root)
 
     def test_debug_and_backup_changes(self):
         for name, value in [("debuggable", "true"), ("testOnly", "true"), ("allowBackup", "true"),
@@ -72,6 +82,21 @@ class ManifestGate(unittest.TestCase):
         self.root.set("package", "com.example.other")
         with self.assertRaises(ValueError):
             check_manifest(self.root)
+
+
+class PlayUpgrade(unittest.TestCase):
+    def test_baseline_identity_and_increasing_code(self):
+        before = {"serial": "test-device", "package": "com.shakelab.app",
+                  "appSigningSha256": "a" * 64, "firstInstallTime": "2026-12-31 12:00:00",
+                  "installer": "com.android.vending", "versionCode": 7}
+        after = dict(before, versionCode=8)
+        play.compare(before, after)
+        for field, value in [("serial", "other-device"), ("package", "com.shakelab.app.debug"),
+                             ("appSigningSha256", "b" * 64), ("firstInstallTime", "later"),
+                             ("installer", "com.android.shell"), ("versionCode", 7), ("versionCode", 6)]:
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValueError):
+                    play.compare(before, dict(after, **{field: value}))
 
 
 class CandidateGate(unittest.TestCase):

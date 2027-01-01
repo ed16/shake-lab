@@ -1,6 +1,6 @@
 # Automatic updates for Shake Lab
 
-**Planned pilot · Google Play internal testing.** The current debug APK is still installed manually. [Signing and migration](RELEASE.md) must be complete before the pilot. The direct APK option below is an alternative if the distribution choice changes.
+**Pilot implementation · Google Play internal testing.** Follow the [Play Console and phone walkthrough](PLAY_PILOT.md). Version 1.4.1 / code 7 targets API 36; build and emulator CI cover the pilot, and a read-only device verifier captures Play-installed baseline/update records. Enrollment, production signing and an observed automatic upgrade are still pending. [Signing and migration](RELEASE.md) must be complete before the pilot. The direct APK option below is an alternative if the distribution choice changes.
 
 **Parent story.** I want the phone to receive approved new versions without connecting a cable or downloading every build myself. My child can open the game offline, make a drink and finish playing without an update prompt.
 
@@ -14,7 +14,7 @@
 
 ### First delivery through Play
 
-1. Prepare an Android App Bundle with a stable package ID and Play App Signing. Raise compile and target SDK from 35 to at least 36 for a new phone submission under the [current Play target API policy](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en). Recheck the requirement before publishing. Update SDK setup in both scripts and CI. Keep minimum SDK 26 and test Back, fullscreen insets and tilt on [Android 16](https://developer.android.com/about/versions/16/behavior-changes-16). Review [Families policies](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) and any applicable disclosures before wider rollout.
+1. Prepare an Android App Bundle with a stable package ID and Play App Signing. Compile and target SDK are now 36 under the [current Play target API policy](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en). Recheck the requirement before publishing. SDK setup and CI use platform 36; minimum SDK stays 26. Verify Back, fullscreen insets and tilt on [Android 16](https://developer.android.com/about/versions/16/behavior-changes-16). Review [Families policies](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) and any applicable disclosures before wider rollout.
 2. Pilot on an [internal test track](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en). An adult opts in, migrates any old debug install once and installs the baseline from Play. Document where to enable auto-update on the game's Play Store page. No public launch is required for this pilot.
 3. Offer the next tested build to the same track with a strictly higher integer `versionCode`. Use `versionName` for display only. [Play eligibility](https://developer.android.com/google/play/app-updates) determines which account and device receive it. A Git push or successful debug build never offers an update.
 4. Leave gameplay unchanged. If Play is unavailable, delayed or auto-update is disabled, launch normally. The adult can update from Play later. Keep the Play build on [Play's update mechanism](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en).

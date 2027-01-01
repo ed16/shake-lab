@@ -9,7 +9,7 @@ N: android=http://schemas.android.com/apk/res/android (line=2)
     A: platformBuildVersionName=15
       E: uses-sdk (line=7)
         A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=26
-        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=35
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=36
       E: uses-permission (line=11)
         A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.VIBRATE" (Raw: "android.permission.VIBRATE")
       E: uses-feature (line=13)

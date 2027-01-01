@@ -21,14 +21,14 @@ def prepareDebugKeystore = tasks.register('prepareDebugKeystore') {
 
 android {
     namespace 'com.shakelab.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.shakelab.app'
         minSdk 26
-        targetSdk 35
-        versionCode 6
-        versionName '1.4.0'
+        targetSdk 36
+        versionCode 7
+        versionName '1.4.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

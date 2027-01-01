@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create and dispose of an isolated API 35 emulator; never reuse an existing AVD."""
+"""Create and dispose of an isolated emulator; never reuse an existing AVD."""
 import argparse
 import json
 import os
@@ -13,6 +13,7 @@ from apk import ROOT, SDK, debug_apk
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--apk", type=Path, required=True)
+parser.add_argument("--api", type=int, choices=[35, 36], default=36)
 parser.add_argument("--output", type=Path, required=True, help="New evidence directory")
 args = parser.parse_args()
 debug_apk(args.apk)
@@ -23,8 +24,8 @@ elif platform.machine() == "x86_64":
     arch = "x86_64"
 else:
     parser.error("Use macOS ARM64 or an x86_64 emulator host")
-image = f"system-images;android-35;default;{arch}"
-if not (SDK / f"system-images/android-35/default/{arch}/system.img").is_file():
+image = f"system-images;android-{args.api};default;{arch}"
+if not (SDK / f"system-images/android-{args.api}/default/{arch}/system.img").is_file():
     parser.error(f"Install emulator and {image} with sdkmanager first")
 adb = SDK / "platform-tools/adb"
 serial = "emulator-5580"
@@ -36,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
                     "--name", "ShakeSmoke", "--package", image, "--device", "pixel_9",
                     "--path", str(Path(temporary) / "device")], input="no\n", text=True,
                    env=env, check=True, timeout=60)
-    result = {"status": "failed", "serial": serial}
+    result = {"status": "failed", "serial": serial, "api": args.api, "image": image}
     with (args.output / "emulator.log").open("w") as log:
         emulator = subprocess.Popen([SDK / "emulator/emulator", "-avd", "ShakeSmoke",
                                      "-port", "5580", "-no-window", "-no-audio", "-no-snapshot",

@@ -1,6 +1,6 @@
 # Shake Lab release identity
 
-The planned pilot uses Google Play internal testing. No production key or Play release has been created. Keep the game offline. See [the pilot prerequisites](AUTO_UPDATE.md), including the target SDK review, before submitting a build.
+The pilot uses Google Play internal testing. No production key or Play release has been created. Keep the game offline. Follow the [Play Console walkthrough](PLAY_PILOT.md) and [release record template](PLAY_RELEASE_RECORD.md). Version 1.4.1 / code 7 now compiles and targets API 36 with minimum API 26; actual Play delivery is still pending.
 
 | Install | Package | Signing authority |
 |---|---|---|
@@ -40,7 +40,7 @@ The first command checks the JAR signature against a public upload certificate i
 
 CI keeps PR debug tests, lint and assembly. Main pushes, manual builds and `v*` tags also run release tests, lint, APK/AAB packaging and `scripts/check-release.py` against the **packaged APK**. The permission allowlist is `VIBRATE`; change it only after reviewing the permission change. Debugging and test-only mode must be off, backups disabled, and only `MainActivity` exported. A tag build also compares the tag to the packaged version. CI release artifacts are unsigned verification outputs.
 
-The `Android emulator smoke` workflow runs manually and weekly on Monday at 05:23 UTC. It creates a new API 35 Pixel 9 AVD, uses an explicit APK path, uploads evidence even on failure and disposes of the AVD. Its Gradle cache is read-only. Allow at least 8 GiB of free disk for first boot. Before promotion, require a successful 45-check run of the exact reviewed commit, no older than seven days. The separate no-clear upgrade rehearsal above remains required for delivery changes; a smoke run does not replace it.
+The `Android emulator smoke` workflow runs manually and weekly on Monday at 05:23 UTC. Separate matrix jobs create new API 35 and API 36 Pixel 9 AVDs, use an explicit APK path, upload evidence even on failure and dispose of the AVDs. Artifact names include the API level. Its Gradle cache is read-only. Allow at least 8 GiB of free disk per emulator for first boot. Before promotion, review successful 45-check runs on both APIs from the exact reviewed commit, no older than seven days. The signing gate consumes one smoke JSON; the custodian must review and retain the other API's workflow evidence too. The separate no-clear upgrade rehearsal above remains required for delivery changes; a smoke run does not replace it.
 
 Repository and tag approval rules were unavailable on the current private plan. Keep signing and upload on a trusted maintainer machine. The custodian must review the exact main commit, confirm the highest published Play code, check the main and smoke workflow results, and ensure the version tag cannot be moved by another maintainer during the release. Where supported, protect `v*` tags and use a deployment environment with reviewers before moving these steps into CI. Do not treat a successful tag workflow as approval to publish.
 
@@ -68,7 +68,7 @@ unset SHAKE_SIGN_STORE_PASSWORD SHAKE_SIGN_KEY_PASSWORD
 
 A missing key, failed candidate, expired smoke evidence or changed evidence file blocks signing. The script verifies the upload signature against the independently trusted public certificate and checks that signing preserved every bundle payload entry. It writes `signed.json` with the signed AAB hash, upload signer fingerprint, commit, version, code and candidate record hash. It never rebuilds or uploads. A failed signing check removes its partial signed AAB.
 
-Immediately before manual internal-track upload, recheck `signed.json`, the signed AAB SHA-256, current highest published code and the original review approval. Upload only `release-signed.aab` from this candidate directory; never rebuild between verification and promotion. After Play processing, verify the delivered APK against the Play app-signing certificate separately. Keep candidate records, reports, smoke evidence and the Play release ID together as the release record. Play enrollment, production custodians/fingerprints, target API readiness and an actual Play delivery test are still prerequisites.
+Immediately before manual internal-track upload, recheck `signed.json`, the signed AAB SHA-256, current highest published code and the original review approval. Upload only `release-signed.aab` from this candidate directory; never rebuild between verification and promotion. After Play processing, verify the delivered APK against the Play app-signing certificate separately using [the read-only pilot verifier](PLAY_PILOT.md#5-capture-the-baseline-on-the-enrolled-phone). Keep candidate records, reports, smoke evidence and the Play release ID together as the release record. Play enrollment, production custodians/fingerprints, Android 16 device verification and an actual Play delivery test are still prerequisites.
 
 ## Stop and recover a rollout
 
