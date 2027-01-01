@@ -3,19 +3,17 @@ plugins {
 }
 
 def debugStore = rootProject.file('.tooling/android-user/debug.keystore')
-def prepareDebugKeystore = tasks.register('prepareDebugKeystore') {
+def prepareDebugKeystore = tasks.register('prepareDebugKeystore', Exec) {
+    def keytool = new File(System.getProperty('java.home'),
+            System.getProperty('os.name').toLowerCase().contains('windows') ? 'bin/keytool.exe' : 'bin/keytool')
     outputs.file(debugStore)
     onlyIf { !debugStore.exists() }
-    doLast {
+    commandLine keytool, '-genkeypair', '-noprompt', '-keystore', debugStore,
+            '-storetype', 'JKS', '-storepass', 'android', '-keypass', 'android',
+            '-alias', 'AndroidDebugKey', '-dname', 'CN=Android Debug,O=Android,C=US',
+            '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000'
+    doFirst {
         debugStore.parentFile.mkdirs()
-        def executable = new File(System.getProperty('java.home'),
-                System.getProperty('os.name').toLowerCase().contains('windows') ? 'bin/keytool.exe' : 'bin/keytool')
-        project.exec {
-            commandLine executable, '-genkeypair', '-noprompt', '-keystore', debugStore,
-                    '-storetype', 'JKS', '-storepass', 'android', '-keypass', 'android',
-                    '-alias', 'AndroidDebugKey', '-dname', 'CN=Android Debug,O=Android,C=US',
-                    '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000'
-        }
     }
 }
 

@@ -32,7 +32,7 @@ jobs:
         with:
           # Keep Command Line Tools compatible with the project's JDK 17.
           cmdline-tools-version: '13114758'
-          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Test verification gates
         run: python3 -m unittest discover -s scripts/tests -v
@@ -54,7 +54,7 @@ jobs:
         run: |
           source scripts/env.sh
           signer() {
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$1" |
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$1" |
               grep -F 'Signer #1 certificate SHA-256 digest:'
           }
           first=$(signer artifacts/shake-lab-debug.apk)

@@ -1,6 +1,14 @@
 # Shake Lab security, CI/CD and build plan
 
-Reviewed 31 December 2026 at `d599d57` on `main` · Android 8+ · Java 17 · AGP 8.9.2 · Gradle 8.11.1
+Baseline reviewed 31 December 2026 at `d599d57` on `main` · Android 8+ · Java 17 · AGP 8.9.2 · Gradle 8.11.1
+
+## Gradle 9 migration
+
+Gradle 9.9.4 and Android Gradle Plugin 9.5.3 were upgraded together on 2 January 2027. Local setup and CI use JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. The debug keystore task now uses Gradle's `Exec` task and keeps the existing key when present. Release unit tests are enabled explicitly under AGP 9. [AGP compatibility requirements](https://developer.android.com/build/releases/agp-9-5-0-release-notes).
+
+On macOS arm64, strict dependency verification passed with freshly resolved dependencies, including 41 unit tests and lint per variant, debug and release APKs, and a release AAB. A disposable build generated a debug certificate and retained it when the APK was rebuilt. The packaged release manifest passed its verification gate. Lint reports SDK 37 upgrade warnings for compile and target SDK 36. [Dependency update procedure](../README.md#обновление-gradle-и-зависимостей).
+
+## Original assessment
 
 **Start with the build tools.** Patch Gradle, then secure the inputs to CI before giving any job signing credentials. The main obstacle to automatic updates is that every fresh build environment creates a different debug signing key.
 
@@ -97,7 +105,7 @@ The [Play walkthrough](PLAY_PILOT.md), [Play release record](PLAY_RELEASE_RECORD
 ### G. Small follow-ups
 
 - [The manifest](../app/src/main/AndroidManifest.xml#L4-L24) requests only `VIBRATE`. [MainActivity](../app/src/main/java/com/shakelab/app/MainActivity.java#L391) uses [View haptics](https://developer.android.com/develop/ui/views/haptics/haptics-apis), which need no permission. Remove the declaration and verify feedback with device haptics enabled and disabled. Preserve the offline game and [sensor pause behavior](../app/src/main/java/com/shakelab/app/MainActivity.java#L343-L351).
-- **Configuration cache failed on a fresh checkout.** [The key generation task](../app/build.gradle#L5-L19) calls `project.exec` at execution time. With a key present, the task skips and cache storage and reuse both pass. Replace this [deprecated call](https://docs.gradle.org/current/userguide/upgrading_version_8.html) with a non-cacheable key-generation task using [injected ExecOperations](https://docs.gradle.org/current/userguide/configuration_cache_requirements.html) before Gradle 9 or enabling configuration caching. Test absent and existing keys in disposable copies. Require cache reuse and stable fingerprints. Re-measure before making it the default.
+- **Configuration cache in the baseline build.** The original key generation task called `project.exec` at execution time and failed when the key was absent. The Gradle 9 migration replaced that call with an `Exec` task. Before enabling the configuration cache by default, test cache reuse and stable fingerprints with and without an existing key in disposable copies.
 
 ## Linux task cache trial
 

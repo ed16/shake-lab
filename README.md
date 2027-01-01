@@ -38,7 +38,7 @@ bash scripts/build-apk.sh
 
 ## Настройка на другом компьютере
 
-**Вариант 1 — Android Studio:** открой эту папку как проект, установи Android SDK Platform 36 и Build Tools 35.0.0 в SDK Manager. Выбери JDK 17 для Gradle в Settings → Build, Execution, Deployment → Build Tools → Gradle. Укажи путь к установленному JDK 17 или используй скрипт ниже. Выбери Pixel 9 либо эмулятор и нажми Run. Gradle Wrapper включён в проект.
+**Вариант 1 — Android Studio:** открой эту папку как проект, установи Android SDK Platform 36 и Build Tools 36.0.0 в SDK Manager. Выбери JDK 17 для Gradle в Settings → Build, Execution, Deployment → Build Tools → Gradle. Укажи путь к установленному JDK 17 или используй скрипт ниже. Выбери Pixel 9 либо эмулятор и нажми Run. Gradle Wrapper включён в проект.
 
 **Вариант 2 — macOS/Linux без IDE:**
 
@@ -47,9 +47,9 @@ bash scripts/setup-android.sh
 bash scripts/build-apk.sh
 ```
 
-Скрипт скачивает Amazon Corretto 17.0.21.1.2 и Android Command Line Tools 19.0 в каталог проекта. Перед распаковкой он сверяет SHA-256 обоих архивов. Уже установленные инструменты используются без замены и повторной проверки. При первом запуске нужно прочитать и принять лицензии Android SDK. Никакие системные пакеты не заменяются. Поддерживаются macOS Intel/Apple Silicon и Linux x86_64; на Linux ARM может потребоваться Android SDK на x86_64 машине из-за наличия платформенных build tools.
+Скрипт скачивает Amazon Corretto 17.0.21.1.2 и Android Command Line Tools 19.0 в каталог проекта. Перед распаковкой он сверяет SHA-256 обоих архивов. Для сборки он устанавливает SDK Platform 36 и Build Tools 36.0.0. Запусти скрипт повторно, чтобы добавить Build Tools 36.0.0 к существующему SDK. При первом запуске нужно прочитать и принять лицензии Android SDK. Поддерживаются macOS Intel/Apple Silicon и Linux x86_64. На Linux ARM может потребоваться Android SDK на x86_64 машине из-за доступности Build Tools.
 
-**Windows:** установи Android Studio и JDK 17, открой проект и дождись Gradle Sync. В PowerShell с настроенными `JAVA_HOME` и `ANDROID_HOME`:
+**Windows:** установи Android Studio и JDK 17, добавь SDK Platform 36 и Build Tools 36.0.0 в SDK Manager и выполни Gradle Sync. Запусти сборку в PowerShell с настроенными `JAVA_HOME` и `ANDROID_HOME`.
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
@@ -71,7 +71,7 @@ bash scripts/install.sh
 
 Если подключены и телефон, и эмулятор, выбери устройство: `bash scripts/install.sh -s СЕРИЙНЫЙ_НОМЕР`. Скрипт ставит существующий APK; после изменений сначала выполни `bash scripts/build-apk.sh`.
 
-На macOS дополнительные USB-драйверы для Pixel не нужны. После установки приложение запускается как **Shake Lab Debug**. Для скрипта установки нужны Python 3.8+ и Android Build Tools 35.0.0. Можно указать файл явно, например `bash scripts/install.sh --apk app/build/outputs/apk/debug/app-debug.apk -s emulator-5554`. Документация Google: [подключение физического устройства](https://developer.android.com/studio/run/device).
+На macOS дополнительные USB-драйверы для Pixel не нужны. После установки приложение запускается как **Shake Lab Debug**. Для скрипта установки нужны Python 3.8+ и Android Build Tools 36.0.0. Можно указать файл явно, например `bash scripts/install.sh --apk app/build/outputs/apk/debug/app-debug.apk -s emulator-5554`. Документация Google: [подключение физического устройства](https://developer.android.com/studio/run/device).
 
 ### Переход со старой отладочной версии
 
@@ -129,9 +129,20 @@ GitHub Actions (`.github/workflows/android.yml`) запускает провер
 
 CI явно устанавливает Android SDK и Command Line Tools. Тесты, Lint и сборка debug выполняются одной командой `bash scripts/build-apk.sh --build-cache`. Только push в `main` может записывать общий кеш Gradle. При успехе сохраняется APK, при ошибках тестов или Lint остаются отчёты `android-reports`. Скрипт локальной сборки ничего не отправляет в GitHub.
 
-Ручной запуск Android APK в Actions дополнительно проверяет тесты и Lint для release, дважды собирает неподписанные APK и AAB и сравнивает сертификаты двух сборок debug.
+Ручной запуск Android APK в Actions дополнительно запускает тесты и Lint для release, собирает неподписанные APK и AAB и сравнивает сертификаты двух сборок debug.
 
-Gradle проверяет плагины, зависимости и их метаданные по `gradle/verification-metadata.xml`. При обновлении зависимостей сверяй новые SHA-256 с Google Maven или Maven Central, включая файлы AAPT2 для macOS, Linux и Windows. Проверяй изменения от Dependabot так же. Не отключай проверку при несовпадении.
+### Обновление Gradle и зависимостей
+
+Проверяй совместимость Gradle Wrapper с Android Gradle Plugin перед обновлением любой из этих версий. При обновлении Wrapper перегенерируй `gradlew`, `gradlew.bat` и JAR. Сверь SHA-256 дистрибутива и JAR с опубликованными контрольными суммами. [Совместимость AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes), [контрольные суммы Gradle](https://gradle.org/release-checksums/).
+
+Gradle проверяет плагины, зависимости и их метаданные по `gradle/verification-metadata.xml`. Для обновления этого файла запусти проверки обеих сборок с `--write-verification-metadata sha256`. Сверь новые записи с артефактами Google Maven или Maven Central, включая AAPT2 для macOS, Linux и Windows. Затем запусти ту же команду с пустым кешем Gradle и строгой проверкой SHA-256.
+
+```bash
+source scripts/env.sh
+GRADLE_USER_HOME="$(mktemp -d)" ./gradlew --dependency-verification strict \
+  :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
+  :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+```
 
 ## Устройство проекта
 
@@ -147,6 +158,6 @@ Gradle проверяет плагины, зависимости и их мет�
 - `MainActivity.java` — кнопки с картинками, датчики, полноэкранный режим и пауза в фоне.
 - `scripts/` — настройка окружения, сборка, эмулятор и установка.
 
-Минимум Android 8.0 / API 26, compile/target SDK 36, Java 17, AGP 8.9.2, Gradle 8.14.9. В APK нет сторонних runtime-библиотек, нативного машинного кода или рекламы. Debug остаётся без сетевых разрешений; семейный release 1.4.3 содержит сетевые и установочные разрешения для добровольно включаемого обновления на Android 14+.
+Минимум Android 8.0 / API 26, compile/target SDK 36, Java 17, AGP 9.5.3, Gradle 9.9.4. В APK нет сторонних runtime-библиотек, нативного машинного кода или рекламы. Debug остаётся без сетевых разрешений; семейный release 1.4.3 содержит сетевые и установочные разрешения для добровольно включаемого обновления на Android 14+.
 
 Локальные инструменты и ключ подписи не включаются в Git. Проект автоматически создаёт ключ в `.tooling/android-user/debug.keystore` и использует его как из Android Studio, так и из командной строки. Сохраняй его при переносе окружения, если хочешь обновлять установленное приложение без удаления. APK из другого окружения или CI может иметь другую подпись. Для обновления без потери данных пересобери его со своим исходным отладочным ключом. Для выпуска через Google Play предусмотрены [отдельные ключи и проверка подписей](docs/RELEASE.md).

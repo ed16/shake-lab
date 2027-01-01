@@ -413,6 +413,8 @@ public final class MainActivity extends Activity implements SensorEventListener,
         tilt = ShakeState.tiltFromGravity(gx, gy, gz); hasGravity = true;
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+    // API 33 and later use the OnBackInvokedDispatcher callback registered in onCreate.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { goBack(); }
     private void goBack() {
         if (mixRequested || state.stage() != ShakeState.Stage.CREATE) reset();

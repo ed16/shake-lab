@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_HOME", ROOT / ".tooling/android-sdk"))
-TOOLS = SDK / "build-tools/35.0.0"
+TOOLS = SDK / "build-tools/36.0.0"
 DEFAULT_APK = ROOT / "artifacts/shake-lab-debug.apk"
 NAMESPACE = "com.shakelab.app"
 PLAY_ID = NAMESPACE
