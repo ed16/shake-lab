@@ -15,6 +15,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--apk", type=Path, required=True)
 parser.add_argument("--api", type=int, choices=[37], default=37)
 parser.add_argument("--output", type=Path, required=True, help="New evidence directory")
+parser.add_argument("--ui-dump", choices=("single", "legacy"), default="single")
 args = parser.parse_args()
 debug_apk(args.apk)
 args.output.mkdir(parents=True, exist_ok=False)
@@ -68,7 +69,7 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
             subprocess.run(["bash", ROOT / "scripts/install.sh", "--apk", args.apk.resolve(),
                             "-s", serial], check=True, timeout=90)
             subprocess.run([sys.executable, ROOT / "scripts/smoke-emulator.py", serial,
-                            "--apk", args.apk.resolve(), "--clear-debug-data", "--output",
+                            "--apk", args.apk.resolve(), "--clear-debug-data", "--ui-dump", args.ui_dump, "--output",
                             args.output / "ui"], check=True, timeout=660)
             result["status"] = "passed"
         except BaseException as error:

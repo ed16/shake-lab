@@ -53,7 +53,7 @@ python3 scripts/run-emulator-smoke.py \
 
 Install `emulator` and `system-images;android-37.0;default;arm64-v8a` on macOS ARM64, or the `x86_64` image on an x86_64 host. Allow hardware virtualization, port 5580, 4 GiB emulator RAM and at least 8 GiB of free disk. The script refuses an occupied emulator serial, bounds boot to 240 seconds and deletes only its temporary AVD. It retains `emulator.log`, `runner-results.json` (including API/image) and the `ui/` evidence directory.
 
-The `Android emulator smoke` workflow runs manually and on Mondays at 05:23 UTC only on API 37. It uploads `emulator-smoke-evidence-api-37` on success or failure. Promotion requires all 45 checks on API 37 from the exact reviewed commit with a clean tracked working tree, within seven days; see [the candidate gate](RELEASE.md#candidate-verification-and-signing-gate). A local run with uncommitted changes is useful during development but cannot pass the promotion gate.
+The `Android emulator smoke` workflow runs on demand for a release and uploads `emulator-smoke-evidence-api-37` on success or failure. PRs run the Android APK workflow with unit tests, lint and debug assembly. Promotion requires all 45 gameplay checks on API 37 from the exact reviewed commit with a clean tracked working tree, within seven days. [Family release workflow](RELEASE.md#family-release-workflow)
 
 Run the gate regression tests without an SDK or signing key:
 
@@ -67,4 +67,6 @@ The release package is now `com.shakelab.family.ed16`; debug remains `com.shakel
 
 ## Runtime and evidence
 
-The emulator job builds the debug APK; unit tests and lint run separately in `Android APK` for the same commit. Both workflows must pass before release promotion. UI assertions at the same observation point share one freshly read hierarchy; a new action or timed observation still reads a new hierarchy. All 45 gameplay checks, sensor operations and the 27-second piece-retention check remain. Evidence includes actual device API and `timing` counters for ADB calls, cumulative ADB time and UI hierarchy reads. The candidate gate rejects missing API evidence or an API other than 37. Historical API 35/36 release records remain records of what was actually tested then.
+The emulator job builds the debug APK. Unit tests and lint run separately in `Android APK` for the same commit. Both workflows must pass before release promotion. UI assertions at the same observation point share a fresh hierarchy. Each new observation uses one ADB call, with an isolated temporary file on the emulator. Each attempt retries independently if the XML is missing or invalid. Evidence records the actual device API and the hierarchy-read mode, number of reads, cumulative hierarchy-read time, ADB calls and ADB time under `timing`.
+
+To compare the transports during release qualification, use the same APK and API 37 host with the runner's default `--ui-dump single` and with `--ui-dump legacy`. Each run needs a fresh output directory. Alternate the modes for three samples each and compare the medians of `durationSeconds` and `timing.uiDumpSeconds`. Check that every run reports the same 45 passing scenarios before comparing the timings.

@@ -5,6 +5,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: Reviewed commit for a family release
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -17,6 +22,11 @@ jobs:
     env:
       GRADLE_USER_HOME: ${{ github.workspace }}/.tooling/gradle-user
     steps:
+      - name: Confirm reviewed commit
+        if: github.event_name == 'workflow_dispatch' && inputs.reviewed_commit != ''
+        env:
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+        run: test "$GITHUB_SHA" = "$REVIEWED_COMMIT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -39,7 +49,7 @@ jobs:
       - name: Test, lint and assemble
         run: bash scripts/build-apk.sh --build-cache
       - name: Verify release artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
         shell: bash
         run: |
           source scripts/env.sh
@@ -74,7 +84,7 @@ jobs:
           name: android-reports
           path: app/build/reports/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name != 'pull_request' && success()
+        if: (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && success()
         with:
           name: shake-lab-unsigned-release
           path: |

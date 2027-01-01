@@ -1,8 +1,11 @@
 name: Android emulator smoke
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '23 5 * * 1'
+    inputs:
+      reviewed_commit:
+        description: Reviewed commit for the release
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
@@ -13,6 +16,10 @@ jobs:
     env:
       GRADLE_USER_HOME: ${{ github.workspace }}/.tooling/gradle-user
     steps:
+      - name: Confirm reviewed commit
+        env:
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+        run: test "$GITHUB_SHA" = "$REVIEWED_COMMIT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

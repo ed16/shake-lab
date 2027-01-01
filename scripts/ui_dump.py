@@ -3,14 +3,22 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 
-def fresh_hierarchy(adb, sleep, attempts=5):
+def fresh_hierarchy(adb, sleep, attempts=5, *, mode="single"):
     last_error = None
     for attempt in range(attempts):
         try:
-            # A failed uiautomator dump must never reuse the previous screen's file.
-            adb("shell", "rm", "-f", "/sdcard/shake-ui.xml")
-            adb("shell", "uiautomator", "dump", "/sdcard/shake-ui.xml")
-            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/shake-ui.xml"))
+            if mode == "legacy":
+                adb("shell", "rm", "-f", "/sdcard/shake-ui.xml")
+                adb("shell", "uiautomator", "dump", "/sdcard/shake-ui.xml")
+                xml = adb("exec-out", "cat", "/sdcard/shake-ui.xml")
+            else:
+                # Each attempt owns its file. Only XML reaches stdout, even if the
+                # dumper prints normal status text or Android is still starting.
+                xml = adb("shell", "-T",
+                          'file=$(mktemp /data/local/tmp/shake-ui.XXXXXX) || exit 1; '
+                          'trap \'rm -f "$file"\' EXIT; '
+                          'uiautomator dump "$file" >/dev/null && cat "$file"')
+            root = ET.fromstring(xml)
             if root.tag != "hierarchy" or root.find("node") is None:
                 raise ET.ParseError("UI hierarchy is not ready")
             return root

@@ -14,6 +14,8 @@ import zipfile
 
 from apk import ROOT, RELEASE_ID, TOOLS, debug_apk, release_manifest, verify_release
 
+REGISTERED_CERT_SHA256 = "1f59737205b83bd7706771260f71474c6d68eb1366afd44750076c768b11e059"
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -152,7 +154,8 @@ def main():
     signing.add_argument("candidate", type=Path)
     signing.add_argument("--keystore", type=Path, required=True)
     signing.add_argument("--alias", default="shake-family")
-    signing.add_argument("--cert-sha256", required=True, help="Independent registered certificate fingerprint")
+    signing.add_argument("--cert-sha256", default=REGISTERED_CERT_SHA256,
+                         help="Independent registered certificate fingerprint (defaults to the family certificate)")
     signing.add_argument("--previous-code", type=int, required=True)
     args = parser.parse_args()
     if args.command == "prepare":

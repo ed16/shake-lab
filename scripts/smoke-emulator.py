@@ -23,6 +23,7 @@ parser.add_argument("serial")
 parser.add_argument("--apk", type=Path, default=DEFAULT_APK)
 parser.add_argument("--clear-debug-data", action="store_true", required=True)
 parser.add_argument("--output", type=Path, help="New output directory; existing directories are refused")
+parser.add_argument("--ui-dump", choices=("single", "legacy"), default="single")
 args = parser.parse_args()
 SERIAL = args.serial
 if not re.fullmatch(r"emulator-[0-9]+", SERIAL):
@@ -41,6 +42,7 @@ passed = []
 adb_calls = 0
 adb_seconds = 0.0
 ui_dumps = 0
+ui_dump_seconds = 0.0
 
 
 def adb(*args):
@@ -69,9 +71,13 @@ def wait_until(predicate, name, timeout=12):
 
 
 def dump():
-    global ui_dumps
+    global ui_dumps, ui_dump_seconds
     ui_dumps += 1
-    return fresh_hierarchy(adb, sleep)
+    started = time.monotonic()
+    try:
+        return fresh_hierarchy(adb, sleep, mode=args.ui_dump)
+    finally:
+        ui_dump_seconds += time.monotonic() - started
 
 
 def find(label=None, contains=None, tree=None):
@@ -433,6 +439,7 @@ except BaseException as error:
     raise
 finally:
     result["durationSeconds"] = round(time.monotonic() - STARTED, 2)
-    result["timing"] = {"adbCalls": adb_calls, "adbSeconds": round(adb_seconds, 2), "uiDumps": ui_dumps}
+    result["timing"] = {"adbCalls": adb_calls, "adbSeconds": round(adb_seconds, 2), "uiDumps": ui_dumps,
+                        "uiDumpMode": args.ui_dump, "uiDumpSeconds": round(ui_dump_seconds, 2)}
     (ARTIFACTS / "smoke-results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(f"Smoke evidence: {ARTIFACTS}", flush=True)
