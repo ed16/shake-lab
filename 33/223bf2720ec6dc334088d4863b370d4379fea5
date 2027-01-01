@@ -1,0 +1,60 @@
+docs/TESTING.md
+  s_244c68813894c0::t_112f75a556a98c 73-74
+  s_244c68813894c0::t_92ba8185c6bf09 22,32,56,70,72
+  s_244c68813894c0::t_38819d08f8914d 29,43
+scripts/smoke-emulator.py
+  s_244c68813894c0::t_e4f2ddf0784936 17,114,116-118,142,158
+  s_244c68813894c0::t_6f14838b93a9e1 255,331-335,353
+  s_244c68813894c0::t_a5ba05a381a264 348
+  s_244c68813894c0::t_42620334b97c35 232-243,247-248,251-254,256-260,266,272,274,282-286,290,292-294,297-298,302,304-305,308-330,336-342,346-347,351,354,356,358,360,363,366,368,370-372,374,376-377,380-381,384-385
+  s_244c68813894c0::t_4da37baf8ead6a 267-269,271
+  s_244c68813894c0::t_f5ff1516bfb31a 71-73,108-109,350
+  s_244c68813894c0::t_a699614bef81ef 131,171,183,192-193,201,205,263,273,275-281,296,343-344,378-379
+  s_244c68813894c0::t_efb14dc0743a5b 299
+  s_244c68813894c0::t_31c668db3f5487 4,18,28,34,49,57,83,96,211,229-231,396-402
+scripts/smoke_evidence.py
+  s_244c68813894c0::t_e4f2ddf0784936 1-13
+.github/workflows/emulator.yml
+  s_244c68813894c0::t_5af62014fb4812 59
+  s_244c68813894c0::t_0966a3ea3727b1 9-17,54-58,60-68,70,72,74-75,78
+scripts/tests/test_ui_dump.py
+  s_244c68813894c0::t_4ab433e8649d1f 50-59
+app/src/androidTest/java/com/shakelab/app/SmokeHierarchy.java
+  s_244c68813894c0::t_e3a9099679ca3b 1-41,45-67,69-104
+  s_244c68813894c0::t_112f75a556a98c 42-44
+  s_244c68813894c0::t_0966a3ea3727b1 68
+app/build.gradle
+  s_244c68813894c0::t_e3a9099679ca3b 30
+docs/RELEASE.md
+  s_244c68813894c0::t_92ba8185c6bf09 22,41,79
+docs/PLAY_PILOT.md
+  s_244c68813894c0::t_92ba8185c6bf09 38
+scripts/release-candidate.py
+  s_244c68813894c0::t_e4f2ddf0784936 15,35-37,42
+scripts/ui_dump.py
+  s_244c68813894c0::t_5af62014fb4812 11
+  s_244c68813894c0::t_112f75a556a98c 28-33
+  s_244c68813894c0::t_e3a9099679ca3b 2-3,5,9-10,12-26,34,44-60,64-66
+  s_244c68813894c0::t_0966a3ea3727b1 27,35-43
+scripts/run-emulator-smoke.py
+  s_244c68813894c0::t_2fa35bfb94d449 4,13,16-22,24-71,74-75,78,85,87-89,92-105,107-145
+scripts/tests/test_release_gates.py
+  s_244c68813894c0::t_28f172ad3741b1 17,200,228,234-238
+  s_244c68813894c0::t_a79ef473fc1336 239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "33223bf2720ec6dc334088d4863b370d4379fea5",
+  "prompts": {},
+  "sessions": {
+    "s_244c68813894c0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d398-e8c4-7f32-b21c-dd06c8816cc2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
