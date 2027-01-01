@@ -16,6 +16,8 @@ Family-pilot update prepared to test delivery through Obtainium. The only applic
 
 Review the version-only application diff against 1.4.1. Require debug/release unit tests and lint, packaged-manifest policy, APK alignment, tooling regressions, main CI, and API 35/36 gameplay smoke on the exact release commit. Keep the candidate's source hashes, reports and workflow artifacts in the local release record.
 
+The first API 35 CI attempt exposed a cold-start UI Automator readiness failure before the first gameplay assertion. The test tooling now wakes/unlocks the disposable device and retries only a bounded number of fresh UI-tree reads, deleting old dumps so a stale screen cannot pass. Persistent empty or invalid trees still fail. This changes test infrastructure only; the already signed APK is retained and its Android build-input hashes must still match the release revision.
+
 Prepare the unsigned APK from a clean checkout of that reviewed commit, sign that same file locally with the existing family key, and verify its certificate, payload and version increase against code 7. Check the signed APK and candidate-record hashes before creating public release assets. Never generate a replacement key, rebuild during signing, or replace a published version's assets.
 
 This document records the intended release; it does not assert that pending checks or publication have completed. The release page and local verification record provide actual outcomes.

@@ -11,9 +11,9 @@ import struct
 import sys
 import tempfile
 import time
-import xml.etree.ElementTree as ET
 
 from apk import DEFAULT_APK, ROOT, SDK, debug_apk
+from ui_dump import fresh_hierarchy
 
 
 if not __debug__:
@@ -60,8 +60,7 @@ def wait_until(predicate, name, timeout=12):
 
 
 def dump():
-    adb("shell", "uiautomator", "dump", "/sdcard/shake-ui.xml")
-    return ET.fromstring(adb("exec-out", "cat", "/sdcard/shake-ui.xml"))
+    return fresh_hierarchy(adb, sleep)
 
 
 def find(label=None, contains=None, tree=None):

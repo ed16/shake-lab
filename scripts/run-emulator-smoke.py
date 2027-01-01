@@ -55,6 +55,8 @@ with tempfile.TemporaryDirectory(prefix="shake-smoke-avd-") as temporary:
                 if time.monotonic() >= end:
                     raise TimeoutError("Emulator did not boot in 240 seconds")
                 time.sleep(2)
+            for command in [["input", "keyevent", "KEYCODE_WAKEUP"], ["wm", "dismiss-keyguard"]]:
+                subprocess.run([adb, "-s", serial, "shell", *command], check=True, timeout=15)
             subprocess.run(["bash", ROOT / "scripts/install.sh", "--apk", args.apk.resolve(),
                             "-s", serial], check=True, timeout=90)
             subprocess.run([sys.executable, ROOT / "scripts/smoke-emulator.py", serial,
