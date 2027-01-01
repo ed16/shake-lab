@@ -7,6 +7,7 @@ public class GlassDecorationsTest {
     @Test public void newGlassHasNoStrawOrStickers() {
         GlassDecorations decorations = new GlassDecorations();
         assertEquals(GlassDecorations.Straw.NONE, decorations.straw());
+        assertFalse(decorations.hasUmbrella());
         assertTrue(decorations.stickers().isEmpty());
     }
     @Test public void stickersCanBeCombinedAndRemovedIndividually() {
@@ -27,5 +28,25 @@ public class GlassDecorationsTest {
         decorations.clearStickers();
         assertEquals(GlassDecorations.Straw.SPIRAL, decorations.straw());
         assertTrue(decorations.stickers().isEmpty());
+    }
+
+    @Test public void umbrellaCanBeAddedOrRemovedIndependentlyOfStrawAndStickers() {
+        GlassDecorations decorations = new GlassDecorations();
+        int revision = decorations.revision();
+        decorations.toggleUmbrella();
+        assertEquals(revision + 1, decorations.revision());
+        assertTrue(decorations.hasUmbrella());
+        assertEquals(GlassDecorations.Straw.NONE, decorations.straw());
+
+        decorations.setStraw(GlassDecorations.Straw.BLUE);
+        decorations.setStraw(GlassDecorations.Straw.NONE);
+        decorations.toggle(GlassDecorations.Sticker.CAT);
+        decorations.clearStickers();
+        assertTrue(decorations.hasUmbrella());
+
+        decorations.setStraw(GlassDecorations.Straw.SPIRAL);
+        decorations.toggleUmbrella();
+        assertFalse(decorations.hasUmbrella());
+        assertEquals(GlassDecorations.Straw.SPIRAL, decorations.straw());
     }
 }

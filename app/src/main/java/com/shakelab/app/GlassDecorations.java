@@ -25,13 +25,16 @@ public final class GlassDecorations {
         }
     }
     private Straw straw = Straw.NONE;
+    private boolean umbrella;
     private final EnumSet<Sticker> stickers = EnumSet.noneOf(Sticker.class);
     private final Set<Sticker> view = Collections.unmodifiableSet(stickers);
     private int revision;
     public Straw straw() { return straw; }
+    public boolean hasUmbrella() { return umbrella; }
     public Set<Sticker> stickers() { return view; }
     public int revision() { return revision; }
     public void setStraw(Straw value) { if (value != straw) { straw = value; revision++; } }
+    public void toggleUmbrella() { umbrella = !umbrella; revision++; }
     public void toggle(Sticker sticker) { if (!stickers.remove(sticker)) stickers.add(sticker); revision++; }
     public void clearStickers() { if (!stickers.isEmpty()) { stickers.clear(); revision++; } }
 }

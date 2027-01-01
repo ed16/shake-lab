@@ -235,7 +235,7 @@ def run():
     adb("shell", "am", "start", "-n", APK.component)
     sleep(1)
     tree = startup_hierarchy(dump, find, tap, sleep)
-    categories = ["Выбрать стакан", "Жидкости и соки", "Фрукты и ягоды", "Мороженое и добавки", "Сладости", "Выбрать трубочку", "Наклейки на стакан"]
+    categories = ["Выбрать стакан", "Жидкости и соки", "Фрукты и ягоды", "Мороженое и добавки", "Сладости", "Трубочки и зонтик", "Наклейки на стакан"]
     rail = [find(label=label, tree=tree) for label in categories]
     check(all(rail) and len({item[1][0] for item in rail}) == 1, "Семь категорий выровнены вертикально слева")
     check(find(contains="Пустой стакан для коктейля", tree=tree) and food_count(tree) == 0, "Игра начинается с пустого стакана без ингредиентов")
@@ -254,16 +254,35 @@ def run():
             break
     check(not find(label="Добавить: Клубника", tree=tree) and food_count(tree) == 0, "Свайп пальцем листает картинки и не добавляет ингредиент")
     carousel_swipe(False)
-    click("Выбрать трубочку")
+    click("Трубочки и зонтик")
+    reveal("Добавить зонтик")
+    tree = dump()
+    umbrella_only = world_description(tree)
+    umbrella_card = find(label="Убрать зонтик", tree=tree)
     reveal("Трубочка: Розовая")
-    check("трубочка: Розовая" in world_description(), "Выбор сразу добавляет розовую трубочку на стакан")
+    combined = world_description()
+    check("трубочка: Без трубочки" in umbrella_only and "зонтик: есть" in umbrella_only
+          and umbrella_card and umbrella_card[0]["selected"] == "true"
+          and "трубочка: Розовая" in combined and "зонтик: есть" in combined,
+          "Зонтик виден и выделен без трубочки и вместе с выбранной розовой трубочкой")
     screenshot("carousel-02-pink-straw.png")
     reveal("Трубочка: Спираль")
-    check("трубочка: Спираль" in world_description(), "Прокрутка открывает спиральную трубочку и сразу заменяет прежнюю")
+    combined = world_description()
+    check("трубочка: Спираль" in combined and "зонтик: есть" in combined,
+          "Прокрутка открывает спиральную трубочку и сразу заменяет прежнюю, сохраняя зонтик")
     screenshot("carousel-03-spiral-straw.png")
     reveal("Трубочка: Без трубочки")
-    check("трубочка: Без трубочки" in world_description(), "Трубочку можно убрать одним нажатием")
+    umbrella_only = world_description()
     reveal("Трубочка: Радужная")
+    reveal("Убрать зонтик")
+    tree = dump()
+    straw_only = world_description(tree)
+    umbrella_card = find(label="Добавить зонтик", tree=tree)
+    check("трубочка: Без трубочки" in umbrella_only and "зонтик: есть" in umbrella_only
+          and "трубочка: Радужная" in straw_only and "зонтик: нет" in straw_only
+          and umbrella_card and umbrella_card[0]["selected"] == "false",
+          "Трубочка и зонтик убираются независимо, карточка зонтика снимает выделение")
+    reveal("Добавить зонтик")
     click("Наклейки на стакан")
     reveal("Наклейка: Звезда")
     reveal("Наклейка: Сердечко")
@@ -284,7 +303,9 @@ def run():
         sleep(.5)
         screenshot("carousel-shape-" + {"Круглый стакан":"round", "Кружка":"mug", "Бокал":"goblet", "Высокий стакан":"tall"}[shape] + ".png")
     tree = dump()
-    check("наклеек: 2" in world_description(tree) and "трубочка: Радужная" in world_description(tree), "Украшения сохраняются при смене формы")
+    description = world_description(tree)
+    check("наклеек: 2" in description and "трубочка: Радужная" in description and "зонтик: есть" in description,
+          "Украшения сохраняются при смене формы")
     click("Фрукты и ягоды")
     reveal("Добавить: Клубника")
     sleep(2)
@@ -351,7 +372,9 @@ def run():
     click("Вернуться к ингредиентам")
     tree = dump()
     check(food_count(tree) == 0 and "жидкости: 0 процентов" in world_description(tree), "Возврат к приготовлению открывает пустой стакан")
-    check("наклеек: 2" in world_description(tree) and "трубочка: Радужная" in world_description(tree), "Трубочка и наклейки остаются на стакане после питья")
+    description = world_description(tree)
+    check("наклеек: 2" in description and "трубочка: Радужная" in description and "зонтик: есть" in description,
+          "Трубочка, зонтик и наклейки остаются на стакане после питья")
 
     acceleration("0:0:9.81")
     click("Жидкости и соки")

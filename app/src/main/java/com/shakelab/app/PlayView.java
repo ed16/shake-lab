@@ -33,6 +33,7 @@ public final class PlayView extends View {
     private final ShakeState state;
     private final GlassDecorations decorations;
     private final StrawArt strawArt = new StrawArt(GlassDecorations.Straw.NONE);
+    private final UmbrellaArt umbrellaArt = new UmbrellaArt();
     private final EnumMap<GlassDecorations.Sticker, Bitmap> stickerSprites = new EnumMap<>(GlassDecorations.Sticker.class);
     private float decorationPulse;
     private int lastDecorationRevision = -1, lastLiquidPercent = -1;
@@ -227,6 +228,7 @@ public final class PlayView extends View {
                     : "Коктейль готов, осталось " + percent + " процентов";
             setContentDescription(description + (state.stage() == ShakeState.Stage.EMPTY ? "" : "; плавающих кусочков: " + food
                     + "; жидкости: " + liquidPercent + " процентов; трубочка: " + decorations.straw().title
+                    + (decorations.hasUmbrella() ? "; зонтик: есть" : "; зонтик: нет")
                     + "; наклеек: " + decorations.stickers().size()));
         }
         invalidate();
@@ -493,9 +495,14 @@ public final class PlayView extends View {
         }
         canvas.restore();
         if (fullScreen < .99f) {
+            int decorationAlpha = (int) (255 * (1 - fullScreen));
+            if (decorations.hasUmbrella()) {
+                float rimHalf = jar.width() * widthAt(0, profile) / 2;
+                umbrellaArt.drawAtRim(canvas, jar.centerX() - rimHalf * .58f, jar.top, unit, decorationAlpha);
+            }
             strawArt.setStyle(decorations.straw());
             strawArt.drawPipe(canvas, jar.centerX() + jar.width() * .22f, jar.top + jar.height() * .78f,
-                    jar.top - 66 * unit, 8 * unit, (int) (255 * (1 - fullScreen)));
+                    jar.top - 66 * unit, 8 * unit, decorationAlpha);
             drawGlass(canvas);
         }
         drawParticles(canvas);

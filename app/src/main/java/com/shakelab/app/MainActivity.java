@@ -39,7 +39,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
     private enum Tray {
         GLASS("🥤", "Выбрать стакан", null), BASE("🧃", "Жидкости и соки", Ingredient.Group.BASE),
         FRUIT("🍓", "Фрукты и ягоды", Ingredient.Group.FRUIT), EXTRA("🍨", "Мороженое и добавки", Ingredient.Group.EXTRA),
-        SWEET("🍬", "Сладости", Ingredient.Group.SWEET), STRAW("", "Выбрать трубочку", null),
+        SWEET("🍬", "Сладости", Ingredient.Group.SWEET), STRAW("", "Трубочки и зонтик", null),
         STICKER("⭐", "Наклейки на стакан", null);
         final String icon, description;
         final Ingredient.Group group;
@@ -54,7 +54,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
     private final EnumMap<GlassDecorations.Straw, Button> strawButtons = new EnumMap<>(GlassDecorations.Straw.class);
     private final EnumMap<GlassDecorations.Sticker, Button> stickerButtons = new EnumMap<>(GlassDecorations.Sticker.class);
     private HorizontalScrollView carousel;
-    private Button mixButton, clearStickers;
+    private Button mixButton, clearStickers, umbrellaButton;
     private GlassShape selectedGlass = GlassShape.TALL;
     private boolean mixRequested;
     private ShakeState.Stage shownStage;
@@ -121,7 +121,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
         shownStage = state.stage();
         controls.removeAllViews();
         ingredientButtons.clear(); glassButtons.clear(); strawButtons.clear(); stickerButtons.clear();
-        clearStickers = null; mixButton = null; carousel = null;
+        clearStickers = null; umbrellaButton = null; mixButton = null; carousel = null;
         if (shownStage == ShakeState.Stage.CREATE || shownStage == ShakeState.Stage.MIXING) builderControls();
         else drinkingControls();
     }
@@ -215,6 +215,14 @@ public final class MainActivity extends Activity implements SensorEventListener,
                 });
             }
         } else if (tray == Tray.STRAW) {
+            umbrellaButton = picture("", "Добавить зонтик", 0, 0xFFF4E9FA, 0xFFCAB2D6);
+            addCarouselCard(choices, umbrellaButton, disabled);
+            LinearLayout.LayoutParams umbrellaParams = (LinearLayout.LayoutParams) umbrellaButton.getLayoutParams();
+            umbrellaParams.setMarginEnd(dp(14));
+            umbrellaButton.setLayoutParams(umbrellaParams);
+            umbrellaButton.setOnClickListener(v -> {
+                decorations.toggleUmbrella(); world.decorationsChanged(); refreshSelections(); bounce(v); feedback();
+            });
             for (GlassDecorations.Straw straw : GlassDecorations.Straw.values()) {
                 Button button = picture("", "Трубочка: " + straw.title, 0, 0xFFFFFEFA, 0xFFE9DCC8);
                 strawButtons.put(straw, button); addCarouselCard(choices, button, disabled);
@@ -259,6 +267,13 @@ public final class MainActivity extends Activity implements SensorEventListener,
         for (GlassDecorations.Straw straw : strawButtons.keySet()) {
             Button button = strawButtons.get(straw); button.setSelected(straw == decorations.straw());
             applyArt(button, new StrawArt(straw), 73, straw == decorations.straw() ? 0xFFFFDE8B : 0xFFFFFEFA, 0xFFE9DCC8);
+        }
+        if (umbrellaButton != null) {
+            boolean selected = decorations.hasUmbrella();
+            umbrellaButton.setSelected(selected);
+            umbrellaButton.setContentDescription(selected ? "Убрать зонтик" : "Добавить зонтик");
+            applyArt(umbrellaButton, new UmbrellaArt(), 73, selected ? 0xFFFFDE8B : 0xFFF4E9FA,
+                    selected ? 0xFFE7B44E : 0xFFCAB2D6);
         }
         for (GlassDecorations.Sticker sticker : stickerButtons.keySet()) {
             Button button = stickerButtons.get(sticker); boolean selected = decorations.stickers().contains(sticker);
