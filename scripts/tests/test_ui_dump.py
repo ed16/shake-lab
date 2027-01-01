@@ -47,6 +47,16 @@ class FreshHierarchy(unittest.TestCase):
         self.assertEqual(adb.call_count, 3)
         self.assertEqual(sleep.call_count, 2)
 
+    def test_instrumented_reader_retries_an_empty_snapshot(self):
+        adb = Mock()
+        read = Mock(side_effect=[b"<hierarchy/>", b'<hierarchy><node text="ready"/></hierarchy>'])
+        sleep = Mock()
+        tree = fresh_hierarchy(adb, sleep, mode="instrumented", read=read)
+        self.assertEqual(tree.find("node").get("text"), "ready")
+        self.assertEqual(read.call_count, 2)
+        sleep.assert_called_once_with(.5)
+        adb.assert_not_called()
+
     def test_delayed_fullscreen_tip_is_dismissed_before_game_checks(self):
         read = Mock(side_effect=["loading", "fullscreen-tip", "game"])
         tap = Mock()

@@ -27,6 +27,7 @@ android {
         targetSdk 36
         versionCode 11
         versionName '1.4.5'
+        testInstrumentationRunner 'com.shakelab.app.SmokeHierarchy'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

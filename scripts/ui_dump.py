@@ -1,13 +1,69 @@
 """Read a fresh UI hierarchy, allowing bounded cold-start readiness retries."""
+from contextlib import contextmanager
+import shlex
 import subprocess
+import uuid
 import xml.etree.ElementTree as ET
 
 
-def fresh_hierarchy(adb, sleep, attempts=5, *, mode="single"):
+@contextmanager
+def instrumented_reader(adb, adb_command, package, output):
+    """Request snapshots through an isolated directory in the debug app's cache."""
+    session = f"smoke-hierarchy-{uuid.uuid4().hex}"
+    directory = f"cache/{session}"
+
+    def app_shell(command):
+        return adb("shell", "-T", f"run-as {package} sh -c {shlex.quote(command)}")
+
+    app_shell(f"mkdir -p {directory}")
+    process = None
+    try:
+        with output.open("w") as log:
+            process = subprocess.Popen(
+                [*adb_command, "shell", "am", "instrument", "-w", "-e", "session", session,
+                 f"{package}.test/com.shakelab.app.SmokeHierarchy"],
+                stdout=log, stderr=subprocess.STDOUT,
+            )
+
+        try:
+            app_shell(f"cd {directory} || exit 1; "
+                      "for i in $(seq 1 200); do [ ! -f ready ] || exit 0; sleep 0.05; done; exit 1")
+        except subprocess.CalledProcessError as error:
+            raise RuntimeError("Instrumentation did not start; see instrumentation.log") from error
+
+        def read():
+            try:
+                return app_shell(
+                    f"cd {directory} && touch request || exit 1; "
+                    "for i in $(seq 1 200); do "
+                    "if [ -f response ]; then cat response && rm response; exit $?; fi; "
+                    "sleep 0.05; done; exit 1"
+                )
+            except subprocess.CalledProcessError as error:
+                raise RuntimeError("Instrumentation did not return a snapshot; see instrumentation.log") from error
+
+        yield read
+    finally:
+        if process is not None:
+            try:
+                # This cleanup has its own timeout, even after the suite deadline.
+                subprocess.run([*adb_command, "shell", "run-as", package, "touch", f"{directory}/stop"],
+                               timeout=5, check=False)
+                process.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                process.kill()
+                process.wait(timeout=5)
+        subprocess.run([*adb_command, "shell", "run-as", package, "rm", "-rf", directory],
+                       timeout=5, check=False)
+
+
+def fresh_hierarchy(adb, sleep, attempts=5, *, mode="single", read=None):
     last_error = None
     for attempt in range(attempts):
         try:
-            if mode == "legacy":
+            if read is not None:
+                xml = read()
+            elif mode == "legacy":
                 adb("shell", "rm", "-f", "/sdcard/shake-ui.xml")
                 adb("shell", "uiautomator", "dump", "/sdcard/shake-ui.xml")
                 xml = adb("exec-out", "cat", "/sdcard/shake-ui.xml")

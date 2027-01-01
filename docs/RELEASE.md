@@ -19,7 +19,7 @@ Keep the Android namespace and launcher class `com.shakelab.app.MainActivity` un
 
 ## Family release workflow
 
-Review the version bump, push the reviewed commit to `main` and use a clean checkout of that commit. The push runs debug unit tests, lint and APK assembly. The release command dispatches release packaging checks and the full 45-check Android 17 workflow for that commit. It verifies and prepares the local APK while CI runs and prompts for local signing with `--sign`. Run the following in a maintainer terminal with authenticated `gh`, Android SDK tools and the registered key. Use a new directory under `.tooling` or outside the checkout.
+Review the version bump, push the reviewed commit to `main` and use a clean checkout of that commit. The push runs debug unit tests, lint and APK assembly. The release command dispatches release packaging checks and the Android 17 gameplay workflow for that commit. It verifies and prepares the local APK while CI runs and prompts for local signing with `--sign`. Run the following in a maintainer terminal with authenticated `gh`, Android SDK tools and the registered key. Use a new directory under `.tooling` or outside the checkout.
 
 ```bash
 source scripts/env.sh
@@ -38,7 +38,7 @@ python3 scripts/family-release.py publish \
   --output "$RELEASE_DIR" --notes-file "$RELEASE_NOTES"
 ```
 
-Publication checks the reviewed commit, current GitHub workflow results, signed APK, 45-check evidence and upgrade receipt. It creates the family prerelease and checks anonymous downloads of the APK, `SHA256SUMS` and `release.json`. If public verification is interrupted, rerun `publish` to verify the existing release. Keep the output directory private. Its `timing.json` records stage durations, signing elapsed time, CI durations, gameplay timing and time to publication and verified download.
+Publication checks the reviewed commit, current GitHub workflow results, signed APK, gameplay evidence and upgrade receipt. It creates the family prerelease and checks anonymous downloads of the APK, `SHA256SUMS` and `release.json`. If public verification is interrupted, rerun `publish` to verify the existing release. Keep the output directory private. Its `timing.json` records stage durations, signing elapsed time, CI durations, gameplay timing and time to publication and verified download.
 
 ## Family key ownership and recovery
 
@@ -76,7 +76,7 @@ The first command checks the JAR signature against a public upload certificate i
 
 PRs and ordinary pushes to main run debug tests, lint and assembly. Manual release builds and `v*` tags also run release tests, lint, APK/AAB packaging and `scripts/check-release.py` against the **packaged APK**. The packaged manifest gate checks the legacy `VIBRATE` profile and the family updater profile. The latter requires the exact permissions and private components in the family release overlay. Debugging and test-only mode must be off, backups disabled, and only `MainActivity` exported. A tag build also compares the tag to the packaged version. CI release artifacts are unsigned verification outputs.
 
-The `Android emulator smoke` workflow runs on demand for releases. A single job creates a new Android 17 / API 37 Pixel 9 AVD, uses an explicit APK path, uploads evidence even on failure and disposes of the AVD. Artifact names include the API level. Its Gradle cache is read-only. Allow at least 8 GiB of free disk per emulator for first boot. Before promotion, review a successful 45-check run on API 37 from the exact reviewed commit, no older than seven days. The promotion gate requires the smoke JSON to record actual API 37. Main unit/lint/release CI must also pass for the same commit. Retain the separate no-clear upgrade rehearsal required by the release channel.
+The `Android emulator smoke` workflow runs on demand for releases. A single job creates a new Android 17 / API 37 Pixel 9 AVD, builds the debug APK while the AVD boots, uploads evidence even on failure and disposes of the AVD. Artifact names include the API level. Its Gradle cache is read-only. Allow at least 8 GiB of free disk per emulator for first boot. Before promotion, review a successful run of all nine gameplay scenarios on API 37 from the exact reviewed commit, no older than seven days. The promotion gate requires the smoke JSON to record actual API 37. Main unit/lint/release CI must also pass for the same commit. Retain the separate no-clear upgrade rehearsal required by the release channel.
 
 Repository and tag approval rules were unavailable on the current private plan. Keep signing and upload on a trusted maintainer machine. The custodian must review the exact main commit, confirm the highest published Play code, check the main and smoke workflow results, and ensure the version tag cannot be moved by another maintainer during the release. Where supported, protect `v*` tags and use a deployment environment with reviewers before moving these steps into CI. Do not treat a successful tag workflow as approval to publish.
 

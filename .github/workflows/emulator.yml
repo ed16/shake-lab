@@ -6,6 +6,15 @@ on:
         description: Reviewed commit for the release
         type: string
         required: true
+      ui_dump:
+        description: UI hierarchy reader
+        type: choice
+        options: [single, instrumented]
+        default: single
+      cache_emulator_sdk:
+        description: Benchmark caching the emulator and system image
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -42,18 +51,31 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Locate emulator SDK
+        if: inputs.cache_emulator_sdk
+        id: emulator-sdk
+        run: |
+          echo "root=$ANDROID_HOME" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Cache emulator and system image
+        if: inputs.cache_emulator_sdk
+        id: emulator-cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        with:
+          path: |
+            ${{ steps.emulator-sdk.outputs.root }}/emulator
+            ${{ steps.emulator-sdk.outputs.root }}/system-images/android-37.0/default/x86_64
+          key: emulator-sdk-v1-${{ steps.emulator-sdk.outputs.image }}-${{ runner.arch }}-api-37-default
       - name: Install disposable emulator tools
+        if: steps.emulator-cache.outputs.cache-hit != 'true'
         run: sdkmanager emulator 'system-images;android-37.0;default;x86_64'
-      - name: Build debug APK
-        # Unit tests and lint run in Android APK for the same release commit.
-        run: |
-          source scripts/env.sh
-          ./gradlew :app:assembleDebug --build-cache
-      - name: Run disposable emulator suite
+      - name: Build APK and run disposable emulator suite
         shell: bash
+        env:
+          UI_DUMP: ${{ inputs.ui_dump }}
         run: |
           source scripts/env.sh
-          python3 scripts/run-emulator-smoke.py --api 37 --apk app/build/outputs/apk/debug/app-debug.apk --output artifacts/emulator-smoke
+          python3 scripts/run-emulator-smoke.py --api 37 --build --ui-dump "$UI_DUMP" --output artifacts/emulator-smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -19,17 +19,17 @@ bash scripts/install.sh --apk "$apk" -s emulator-5554
 python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data --output "$NEW_SMOKE_DIR"
 ```
 
-Сценарий **очищает данные только выбранной тестовой установки на эмуляторе**. Требуется явное согласие `--clear-debug-data`. До очистки проверяются эмулятор, пакет `com.shakelab.app.debug`, признак отладки и совпадение установленного APK с указанным файлом. На физическом телефоне сценарий не запускается. Для [проверки обновления](RELEASE.md) этот сценарий не используется. Проверяются пустой старт, свайпы карусели без случайного добавления, мгновенный выбор трубочек и наклеек, все формы стакана, кусочки на сухом дне, слои жидкостей, миксер, сохранение кусочков через 27 секунд, название, повтор, Android-датчики, пауза и раннее нажатие миксера. Скриншоты и `smoke-results.json` сохраняются в `NEW_SMOKE_DIR`.
+Сценарий **очищает данные только выбранной тестовой установки на эмуляторе**. Требуется явное согласие `--clear-debug-data`. До очистки проверяются эмулятор, пакет `com.shakelab.app.debug`, признак отладки и совпадение установленного APK с указанным файлом. На физическом телефоне сценарий не запускается. Для [проверки обновления](RELEASE.md) этот сценарий не используется. Проверяются пустой старт, свайп без случайного добавления, одна смена формы с украшениями, фрукты в сухом стакане, слои жидкости, очередь наливания, полноэкранное смешивание, питьё, повтор, Android-датчик, пауза и системная кнопка назад. Скриншоты и `smoke-results.json` сохраняются в `NEW_SMOKE_DIR`.
 
 ## На Pixel 9
 
 1. Установить APK. При первом запуске стакан пустой, миксер приглушён и недоступен.
 2. Провести пальцем по нижней карусели в обе стороны: картинки прокручиваются, ингредиенты сами не добавляются. Нажать на клубнику: кусочки летят в стакан, остаются на сухом дне, карусель сохраняется.
 3. Выбрать категорию трубочек и зонтика. Первая картинка добавляет или убирает зонтик. Следующая убирает трубочку. Выбрать цветную или спиральную трубочку и проверить, что её можно заменить или убрать отдельно от зонтика.
-4. Выбрать ⭐, наклеить несколько картинок. Повторное нажатие снимает одну, губка снимает все. Сменить форму: трубочка и наклейки следуют за стаканом. Стакан высокий, украшения не перекрывают кнопки.
+4. Выбрать ⭐, наклеить несколько картинок. Повторное нажатие снимает одну, губка снимает все. Переключиться между высоким и круглым стаканами, кружкой и бокалом. Трубочка и наклейки следуют за формой, а украшения не перекрывают кнопки.
 5. Нажать ↺: содержимое снова пустое. Выбрать 🧃, налить молоко, апельсиновый сок и блю кюрасао: три слоя сохраняются с мягкими границами. Быстрые повторные нажатия ставят порции в очередь.
 6. Добавить фрукты, желатинки и маршмеллоу из карусели. При выборе она не закрывается и не сбрасывает прокрутку.
-7. Нажать блендер: очередь жидкостей завершается, вихрь постепенно объединяет цвета. Кусочки сохраняют размер, остаются в полноэкранном напитке и продолжают плавать. Украшения исчезают вместе со стенками. Название появляется по составу.
+7. Нажать блендер: очередь жидкостей завершается, вихрь постепенно объединяет цвета. Кусочки сохраняют размер и продолжают плавать в полноэкранном напитке через 27 секунд. Украшения исчезают вместе со стенками. Название появляется по составу.
 8. Наклонить телефон вправо: жидкость выливается через верхний правый угол. Вернуть вертикально: расход прекращается, название остаётся. Допить: название исчезает.
 9. Нажать 🥤: повторяются состав, кусочки и название. Нажать 🍓: открывается пустой стакан с выбранными украшениями.
 10. Уйти в другое приложение и вернуться: симуляция на паузе. Полное закрытие процесса начинает новую игру с пустым стаканом.
@@ -40,7 +40,7 @@ python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data 
 
 ## Disposable emulator and evidence
 
-Set `NEW_SMOKE_DIR` above to a new directory. Existing output directories are refused. Without `--output`, the suite creates a unique `artifacts/smoke-*` directory. JSON now records success or failure, commit, version, APK/suite hashes, start time, duration and every passed check. Failures save a fresh `failure.png` and logcat when the emulator is reachable. Commands have 35-second timeouts and the suite has a ten-minute deadline. The 27-second retention check observes the pieces every two seconds and fails early if they disappear.
+Set `NEW_SMOKE_DIR` above to a new directory. Existing output directories are refused. Without `--output`, the suite creates a unique `artifacts/smoke-*` directory. The JSON records the result, commit, version, APK and suite hashes, start time, duration, and IDs of the completed scenarios. Failures save a fresh `failure.png` and logcat when the emulator is reachable. Commands have 35-second timeouts and the suite has a ten-minute deadline.
 
 The single gameplay test target is Android 17 / API 37, matching the family Pixel 9. To create and dispose of an isolated Pixel 9 automatically:
 
@@ -53,7 +53,7 @@ python3 scripts/run-emulator-smoke.py \
 
 Install `emulator` and `system-images;android-37.0;default;arm64-v8a` on macOS ARM64, or the `x86_64` image on an x86_64 host. Allow hardware virtualization, port 5580, 4 GiB emulator RAM and at least 8 GiB of free disk. The script refuses an occupied emulator serial, bounds boot to 240 seconds and deletes only its temporary AVD. It retains `emulator.log`, `runner-results.json` (including API/image) and the `ui/` evidence directory.
 
-The `Android emulator smoke` workflow runs on demand for a release and uploads `emulator-smoke-evidence-api-37` on success or failure. PRs run the Android APK workflow with unit tests, lint and debug assembly. Promotion requires all 45 gameplay checks on API 37 from the exact reviewed commit with a clean tracked working tree, within seven days. [Family release workflow](RELEASE.md#family-release-workflow)
+The `Android emulator smoke` workflow runs on demand for a release and uploads `emulator-smoke-evidence-api-37` on success or failure. PRs run the Android APK workflow with unit tests, lint and debug assembly. Promotion requires all nine named gameplay scenarios on API 37 from the exact reviewed commit with a clean tracked working tree, within seven days. [Family release workflow](RELEASE.md#family-release-workflow)
 
 Run the gate regression tests without an SDK or signing key:
 
@@ -67,6 +67,8 @@ Use the [local family candidate procedure](LIMITED_DISTRIBUTION.md#prepare-and-s
 
 ## Runtime and evidence
 
-The emulator job builds the debug APK. Unit tests and lint run separately in `Android APK` for the same commit. Both workflows must pass before release promotion. UI assertions at the same observation point share a fresh hierarchy. Each new observation uses one ADB call, with an isolated temporary file on the emulator. Each attempt retries independently if the XML is missing or invalid. Evidence records the actual device API and the hierarchy-read mode, number of reads, cumulative hierarchy-read time, ADB calls and ADB time under `timing`.
+The emulator job builds the debug APK while the disposable AVD boots. Unit tests and lint run separately in `Android APK` for the same commit. Both workflows must pass before release promotion. UI assertions at the same observation point share a fresh hierarchy. The default `single` reader uses one ADB call per observation. The `instrumented` reader keeps one on-device accessibility session open and runs the same nine scenarios. It builds and installs a separate test APK. The production APK carries no instrumentation.
 
-To compare the transports during release qualification, use the same APK and API 37 host with the runner's default `--ui-dump single` and with `--ui-dump legacy`. Each run needs a fresh output directory. Alternate the modes for three samples each and compare the medians of `durationSeconds` and `timing.uiDumpSeconds`. Check that every run reports the same 45 passing scenarios before comparing the timings.
+To compare readers, dispatch `Android emulator smoke` three times per `ui_dump` mode on the same reviewed commit. Alternate `single` and `instrumented`, keep `cache_emulator_sdk` off, and compare the medians of `durationSeconds` and `timing.uiDumpSeconds` in `ui/smoke-results.json`. Check that every sample reports the same nine passing scenarios. Locally, use `python3 scripts/run-emulator-smoke.py --build --ui-dump instrumented --output "$NEW_EMULATOR_DIR"` after sourcing `scripts/env.sh`.
+
+To measure SDK caching, enable `cache_emulator_sdk` for one run to populate the cache. Alternate three warm-cache runs and three uncached runs with the same commit and reader. Compare the cache restore step with the emulator tools installation step, along with overall job duration. The cache contains the emulator binaries and API 37 system image. Every run creates a fresh AVD. Bump the workflow cache key when refreshing the cached emulator or image. `runner-results.json` records AVD readiness, time spent waiting for the build after boot, and installation timings.

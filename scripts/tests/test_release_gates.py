@@ -14,6 +14,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 from apk import ANDROID, PLAY_ID, RELEASE_ID, check_manifest, xmltree
+from smoke_evidence import REQUIRED_SCENARIOS
 
 
 def load(name):
@@ -196,7 +197,7 @@ class FamilyCandidate(unittest.TestCase):
 
 class CandidateGate(unittest.TestCase):
     def setUp(self):
-        self.smoke = {"api": 37, "status": "passed", "passed": [str(n) for n in range(45)], "commit": "a" * 40,
+        self.smoke = {"api": 37, "status": "passed", "passed": sorted(REQUIRED_SCENARIOS), "commit": "a" * 40,
                       "trackedClean": True, "package": "com.shakelab.app.debug", "version": "1.4.0",
                       "versionCode": 6, "suiteSha256": "b" * 64, "apkSha256": "c" * 64,
                       "startedAt": datetime.now(timezone.utc).isoformat()}
@@ -224,11 +225,17 @@ class CandidateGate(unittest.TestCase):
 
     def test_failed_stale_wrong_commit_and_incomplete_smoke_rejected(self):
         changes = {"status": "failed", "commit": "d" * 40, "trackedClean": False,
-                   "versionCode": 7, "suiteSha256": "e" * 64, "passed": ["duplicate"] * 45,
+                   "versionCode": 7, "suiteSha256": "e" * 64,
                    "startedAt": (datetime.now(timezone.utc) - timedelta(days=8)).isoformat()}
         for key, value in changes.items():
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.check(dict(self.smoke, **{key: value}))
+
+    def test_missing_duplicate_and_substituted_scenarios_are_rejected(self):
+        complete = self.smoke["passed"]
+        for passed in [complete[:-1], [*complete, complete[0]], [*complete[:-1], "unexpected"]]:
+            with self.subTest(passed=passed), self.assertRaises(ValueError):
+                self.check(dict(self.smoke, passed=passed))
 
     def test_candidate_tampering_blocks_signing(self):
         with tempfile.TemporaryDirectory() as temporary:
