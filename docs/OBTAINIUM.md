@@ -14,6 +14,8 @@ The owner chose to make the existing repository public on 1 January 2027, includ
 
 Version **1.4.1 / code 7** is the family-pilot baseline: the same signed APK installed through Telegram and reported working on Pixel 9. It is published as a **prerelease**, not a production release. The user confirmed the requested offline/play/tilt/Back/pause checks. Exact-commit API 35/36 automated smoke, an independently inspected on-device identity and a no-clear N → N+1 upgrade remain pending. The signed candidate's original test-only receipt remains unchanged.
 
+Version **1.4.2 / code 8** is now [published](https://github.com/ed16/shake-lab/releases/tag/v1.4.2) with the same package/key. Its [release record](RELEASE_1.4.2.md) confirms all 45 gameplay checks on both APIs and a signed no-clear emulator upgrade. Obtainium can offer this higher-code update; physical-phone delivery is still pending observation.
+
 ## Set up the phone
 
 1. Install Obtainium from its [official project releases](https://github.com/ImranR98/Obtainium/releases).
@@ -31,6 +33,6 @@ The current installation came from Telegram. Obtainium's System installer requir
 
 ## Prove automatic delivery
 
-The published baseline alone does not demonstrate automatic updating. Prepare the next reviewed family release with the same package/key and a strictly higher code (for example 1.4.2 / code 8), run the tests and signing checks, then publish that exact signed APK. Perform the first Obtainium update manually if needed to establish its installer role. A later higher-code release can be used to observe unattended updating. Record the before/after codes, certificate, first-install time, app data and offline behavior. Record actual automatic delivery separately from a manual update or update notification.
+The published baseline alone does not demonstrate automatic updating. The reviewed 1.4.2 / code 8 update has been tested, signed and published. Refresh Obtainium to find it; retain the existing installation and verify the resulting version. Perform the first Obtainium update manually if needed to establish its installer role. A later higher-code release can be used to observe unattended updating. Record the before/after codes, certificate, first-install time, app data and offline behavior. Record actual automatic delivery separately from a manual update or update notification.
 
 Git pushes run CI but do not publish release APKs. Signing still happens locally with the registered key; no private key is uploaded to GitHub. Do not modify or replace a published version's APK: issue a corrected release with a higher code. Keep one signed family APK asset per release so Obtainium can select it without asking.

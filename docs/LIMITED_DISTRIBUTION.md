@@ -2,7 +2,13 @@
 
 **Selected channel: free limited distribution through Android Developer Console, with direct signed APK delivery.** This replaces the planned Play internal-testing pilot for the family. Registration authorizes distribution; it does not host APK downloads or provide Play auto-updates. The game remains offline. The selected next step is [Obtainium with public GitHub releases](OBTAINIUM.md) for eligible background updates; phone setup and automatic-delivery verification are pending.
 
-## Status on 1 January 2027
+## Latest update
+
+**1.4.2 / code 8 is published** as a [family-pilot prerelease](https://github.com/ed16/shake-lab/releases/tag/v1.4.2). See [the verified release record](RELEASE_1.4.2.md): same package/certificate, 40 tests per variant, clean lint, 21 tooling regressions, all 45 gameplay checks on both APIs, and a passing signed code-7 → code-8 no-clear emulator upgrade. The exact locally signed APK was published and its public download hash verified. Refresh Obtainium with prereleases included; first adoption from Telegram may require manual update approval. Pixel 9 installation of code 8 and automatic delivery remain pending observation.
+
+The setup and local signing examples below retain the original **1.4.1 / code 7 baseline** record. Do not rerun its signing command to obtain the newer release.
+
+## Baseline status on 1 January 2027
 
 The user's Android Developer Console screenshot shows:
 
