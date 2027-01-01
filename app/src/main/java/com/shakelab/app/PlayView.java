@@ -61,10 +61,6 @@ public final class PlayView extends View {
         int side;
     }
 
-    public PlayView(Context context) { this(context, new ShakeState()); }
-
-    public PlayView(Context context, ShakeState state) { this(context, state, new GlassDecorations()); }
-
     public PlayView(Context context, ShakeState state, GlassDecorations decorations) {
         super(context);
         this.state = state; this.decorations = decorations;
@@ -117,7 +113,8 @@ public final class PlayView extends View {
     }
 
     public boolean canSpill() {
-        return fullScreen > .85f && Math.abs(nx) * jar.width() * widthAt(0, profile) / 2 - ny * jar.height() / 2 >= offset - 1;
+        return fullScreen > .85f
+                && FluidMath.touchesOpening(jar.width() * widthAt(0, profile), jar.height(), nx, ny, offset);
     }
 
     public void step(float dt, float tilt, float side) {

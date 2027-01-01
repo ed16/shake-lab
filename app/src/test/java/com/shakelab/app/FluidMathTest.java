@@ -4,56 +4,66 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class FluidMathTest {
+    private static final float WIDTH = 420, HEIGHT = 940;
+    private static final float[] VESSEL = {
+            -WIDTH / 2, -HEIGHT / 2, WIDTH / 2, -HEIGHT / 2,
+            WIDTH / 2, HEIGHT / 2, -WIDTH / 2, HEIGHT / 2
+    };
+
+    private static float offset(float fill, float nx, float ny, float[] scratch) {
+        return FluidMath.offsetInVessel(VESSEL, 4, fill, nx, ny, scratch);
+    }
+
     @Test public void rightwardPhoneTiltPoursThroughUpperRightCorner() {
         float nx = FluidMath.screenHorizontalGravity(-9.81f);
-        float width = 420, height = 940;
-        float offset = FluidMath.offset(width, height, .4f, nx, 0);
-        assertTrue("Upper right corner is covered by liquid", nx * width / 2 >= offset);
-        assertFalse("Upper left corner stays dry", nx * -width / 2 >= offset);
         float[] polygon = new float[12];
-        int count = FluidMath.polygon(width, height, nx, 0, offset, polygon);
+        float offset = offset(.4f, nx, 0, polygon);
+        assertTrue("Upper right corner is covered by liquid", nx * WIDTH / 2 >= offset);
+        assertFalse("Upper left corner stays dry", nx * -WIDTH / 2 >= offset);
+        int count = FluidMath.clipVessel(VESSEL, 4, nx, 0, offset, polygon);
         for (int i = 0; i < count; i++) assertTrue("Liquid stays on the right", polygon[i * 2] > 0);
     }
 
     @Test public void leftwardPhoneTiltMirrorsTheLiquidSurface() {
         float nx = FluidMath.screenHorizontalGravity(9.81f);
-        float offset = FluidMath.offset(420, 940, .4f, nx, 0);
-        assertTrue(nx * -210 >= offset);
-        assertFalse(nx * 210 >= offset);
+        float offset = offset(.4f, nx, 0, new float[12]);
+        assertTrue(nx * -WIDTH / 2 >= offset);
+        assertFalse(nx * WIDTH / 2 >= offset);
     }
 
     @Test public void liquidAreaIsConservedAtEveryAngle() {
-        float width = 420, height = 940;
         float[] polygon = new float[12];
         for (int degrees : new int[]{-180, -120, -90, -55, 0, 35, 55, 80, 90, 130, 180}) {
             float nx = (float) Math.sin(Math.toRadians(degrees));
             float ny = (float) Math.cos(Math.toRadians(degrees));
             for (float fill : new float[]{0, .01f, .1f, .4f, .75f, .96f, 1}) {
-                float offset = FluidMath.offset(width, height, fill, nx, ny);
-                int count = FluidMath.polygon(width, height, nx, ny, offset, polygon);
+                float offset = offset(fill, nx, ny, polygon);
+                int count = FluidMath.clipVessel(VESSEL, 4, nx, ny, offset, polygon);
                 assertEquals("angle=" + degrees + ", fill=" + fill,
-                        width * height * fill, FluidMath.area(polygon, count), width * height * .00001f);
+                        WIDTH * HEIGHT * fill, FluidMath.area(polygon, count), WIDTH * HEIGHT * .00001f);
             }
         }
     }
 
     @Test public void uprightGlassCannotPourThroughItsOpening() {
-        float offset = FluidMath.offset(420, 940, .96f, 0, 1);
-        assertFalse(FluidMath.touchesOpening(420, 940, 0, 1, offset));
+        float offset = offset(.96f, 0, 1, new float[12]);
+        assertFalse(FluidMath.touchesOpening(WIDTH, HEIGHT, 0, 1, offset));
     }
 
     @Test public void fullGlassReachesUpperCornerWhenTilted() {
         float nx = (float) Math.sin(Math.toRadians(60)), ny = .5f;
-        float offset = FluidMath.offset(420, 940, .96f, nx, ny);
-        assertTrue(FluidMath.touchesOpening(420, 940, nx, ny, offset));
-        offset = FluidMath.offset(420, 940, .08f, nx, ny);
-        assertFalse(FluidMath.touchesOpening(420, 940, nx, ny, offset));
+        float[] scratch = new float[12];
+        float offset = offset(.96f, nx, ny, scratch);
+        assertTrue(FluidMath.touchesOpening(WIDTH, HEIGHT, nx, ny, offset));
+        offset = offset(.08f, nx, ny, scratch);
+        assertFalse(FluidMath.touchesOpening(WIDTH, HEIGHT, nx, ny, offset));
     }
 
     @Test public void sidewaysGlassCanEmptyToTheLastDropOnEitherSide() {
+        float[] scratch = new float[12];
         for (float nx : new float[]{-1, 1}) {
-            float offset = FluidMath.offset(420, 940, .001f, nx, 0);
-            assertTrue(FluidMath.touchesOpening(420, 940, nx, 0, offset));
+            float offset = offset(.001f, nx, 0, scratch);
+            assertTrue(FluidMath.touchesOpening(WIDTH, HEIGHT, nx, 0, offset));
         }
     }
 }

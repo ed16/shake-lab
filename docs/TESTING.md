@@ -1,4 +1,4 @@
-# Проверка детской версии Shake Lab 1.4
+# Проверка Shake Lab
 
 ## Автоматические проверки
 
@@ -19,13 +19,13 @@ bash scripts/install.sh --apk "$apk" -s emulator-5554
 python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data --output "$NEW_SMOKE_DIR"
 ```
 
-Сценарий **очищает данные только выбранной тестовой установки на эмуляторе**. Требуется явное согласие `--clear-debug-data`. До очистки проверяются эмулятор, пакет `com.shakelab.app.debug`, признак отладки и совпадение установленного APK с указанным файлом. На физическом телефоне сценарий не запускается. Для [проверки обновления](RELEASE.md) этот сценарий не используется. Проверяются пустой старт, свайпы карусели без случайного добавления, мгновенный выбор трубочек и наклеек, все формы стакана, кусочки на сухом дне, слои жидкостей, миксер, сохранение кусочков через 27 секунд, название, повтор, Android-датчики, пауза и раннее нажатие миксера. Скриншоты и `smoke-results.json` сохраняются в `NEW_SMOKE_DIR` (see below).
+Сценарий **очищает данные только выбранной тестовой установки на эмуляторе**. Требуется явное согласие `--clear-debug-data`. До очистки проверяются эмулятор, пакет `com.shakelab.app.debug`, признак отладки и совпадение установленного APK с указанным файлом. На физическом телефоне сценарий не запускается. Для [проверки обновления](RELEASE.md) этот сценарий не используется. Проверяются пустой старт, свайпы карусели без случайного добавления, мгновенный выбор трубочек и наклеек, все формы стакана, кусочки на сухом дне, слои жидкостей, миксер, сохранение кусочков через 27 секунд, название, повтор, Android-датчики, пауза и раннее нажатие миксера. Скриншоты и `smoke-results.json` сохраняются в `NEW_SMOKE_DIR`.
 
 ## На Pixel 9
 
 1. Установить APK. При первом запуске стакан пустой, миксер приглушён и недоступен.
 2. Провести пальцем по нижней карусели в обе стороны: картинки прокручиваются, ингредиенты сами не добавляются. Нажать на клубнику: кусочки летят в стакан, остаются на сухом дне, карусель сохраняется.
-3. Выбрать категорию трубочек, затем цветную или спиральную трубочку. Выбор сразу виден над краем стакана. Первая картинка убирает трубочку.
+3. Выбрать категорию трубочек и зонтика. Первая картинка добавляет или убирает зонтик. Следующая убирает трубочку. Выбрать цветную или спиральную трубочку и проверить, что её можно заменить или убрать отдельно от зонтика.
 4. Выбрать ⭐, наклеить несколько картинок. Повторное нажатие снимает одну, губка снимает все. Сменить форму: трубочка и наклейки следуют за стаканом. Стакан высокий, украшения не перекрывают кнопки.
 5. Нажать ↺: содержимое снова пустое. Выбрать 🧃, налить молоко, апельсиновый сок и блю кюрасао: три слоя сохраняются с мягкими границами. Быстрые повторные нажатия ставят порции в очередь.
 6. Добавить фрукты, желатинки и маршмеллоу из карусели. При выборе она не закрывается и не сбрасывает прокрутку.
@@ -40,7 +40,7 @@ python3 scripts/smoke-emulator.py emulator-5554 --apk "$apk" --clear-debug-data 
 
 ## Disposable emulator and evidence
 
-Set `NEW_SMOKE_DIR` above to a new directory. Existing output directories are refused. Without `--output`, the suite creates a unique `artifacts/smoke-*` directory. This replaces the old flat `artifacts/` screenshot location. JSON now records success or failure, commit, version, APK/suite hashes, start time, duration and every passed check. Failures save a fresh `failure.png` and logcat when the emulator is reachable. Commands have 35-second timeouts and the suite has a ten-minute deadline. The 27-second retention check observes the pieces every two seconds and fails early if they disappear.
+Set `NEW_SMOKE_DIR` above to a new directory. Existing output directories are refused. Without `--output`, the suite creates a unique `artifacts/smoke-*` directory. JSON now records success or failure, commit, version, APK/suite hashes, start time, duration and every passed check. Failures save a fresh `failure.png` and logcat when the emulator is reachable. Commands have 35-second timeouts and the suite has a ten-minute deadline. The 27-second retention check observes the pieces every two seconds and fails early if they disappear.
 
 The single gameplay test target is Android 17 / API 37, matching the family Pixel 9. To create and dispose of an isolated Pixel 9 automatically:
 
@@ -63,7 +63,7 @@ python3 -m unittest discover -s scripts/tests -v
 
 ## Family release device testing
 
-The release package is now `com.shakelab.family.ed16`; debug remains `com.shakelab.app.debug`. Use [the family APK workflow](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) to build a candidate with both variants' tests/lint and the packaged release policy, then sign locally with the registered key. `install.sh` is debug-only, and the Play verifier is not a family installation check. Test the signed family APK on the authorized phone without clearing data. Retain API 37 debug gameplay smoke evidence and a no-clear family N → N+1 upgrade before promotion. Local candidate/signing status does not establish those checks passed.
+Use the [local family candidate procedure](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) for a signed APK. Run the physical gameplay checklist on the authorized phone and use the [family release workflow](RELEASE.md#family-release-workflow) for the signed upgrade rehearsal.
 
 ## Runtime and evidence
 

@@ -1,21 +1,21 @@
-# Shake Lab release identity
+# Shake Lab release guide
 
-**Current channel, 1 January 2027: free limited distribution with direct signed APK delivery.** The console shows `com.shakelab.family.ed16` as **Registered**, with **1 key** listed. Follow [the family distribution guide](LIMITED_DISTRIBUTION.md) for status, signing-key custody and remaining work. Package registration and **My Pixel 9** authorization are confirmed (1 of 50 devices, added 1 January 2027); the signed family APK certificate now matches the registered fingerprint, and the user confirmed installation on Pixel 9 after Telegram delivery. The user reported the requested physical gameplay checks working; on-device identity inspection and upgrade testing remain pending. [Obtainium](OBTAINIUM.md) with public GitHub Releases is now the selected update source. Current code is 1.4.4 / code 10, minimum API 26, compile/target API 36; release uses the family ID and debug retains `com.shakelab.app.debug`. The local device-test APK is signed and verified; its receipt and hash are recorded in the family guide.
-
-The Play-specific procedures below are retained for the [alternative Play pilot](PLAY_PILOT.md). Current packaged-release checks default to the family ID. Use [the family APK workflow](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk) for local direct-install signing. The older `sign-candidate.py` still produces an AAB, and `verify-play-install.py` explicitly checks the old Play identity and Play installer. Those are not the family APK signing/install workflow. A local device-test candidate does not satisfy release-promotion review, smoke or no-clear upgrade requirements.
+The family channel delivers signed APKs through [GitHub Releases](https://github.com/ed16/shake-lab/releases) to devices authorized in Android Developer Console. Use the [family distribution guide](LIMITED_DISTRIBUTION.md) to set up the device and signing key. The checkout’s version and SDK levels are defined in [app/build.gradle](../app/build.gradle). The published family versions are listed below.
 
 | Install | Package | Signing authority |
 |---|---|---|
 | Shake Lab Debug | `com.shakelab.app.debug` | Developer's local debug keystore |
-| Family release | `com.shakelab.family.ed16` | Custodian-held app-signing key; registered package lists 1 key, local certificate matching pending |
+| Family release | `com.shakelab.family.ed16` | Registered app-signing key |
 | Legacy debug | `com.shakelab.app` | Original developer's debug keystore |
 | Shake Lab via Play | `com.shakelab.app` | Play App Signing |
 
 Keep the Android namespace and launcher class `com.shakelab.app.MainActivity` unchanged. The new debug build can coexist with either package using the original ID. The legacy build and Play build cannot coexist. Follow the [adult migration instructions](../README.md#переход-со-старой-отладочной-версии) before replacing the legacy installation. Removing an app erases its local data.
 
-## Published family update
+## Family release records
 
-[1.4.2 / code 8](RELEASE_1.4.2.md) is published as the next pilot prerelease using the same registered certificate and the exact locally signed APK. Both APIs passed all 45 gameplay checks and the signed 7 → 8 emulator upgrade preserved app data. Physical Obtainium delivery remains a separate pending check.
+- [1.4.4 / code 10](RELEASE_1.4.4.md) — Android 17 gameplay verification and pending physical self-update trial.
+- [1.4.3 / code 9](RELEASE_1.4.3.md) — first opt-in updater release.
+- [1.4.2 / code 8](RELEASE_1.4.2.md) — first verified signed upgrade from code 7 in a disposable emulator.
 
 ## Family release workflow
 
@@ -42,9 +42,11 @@ Publication checks the reviewed commit, current GitHub workflow results, signed 
 
 ## Family key ownership and recovery
 
-Use the exact app-signing key corresponding to the fingerprint submitted for the family package. The setup instructions used `$HOME/.shake-lab-signing/family-release.p12`, alias `shake-family`; the file exists; the user supplied its registered public fingerprint, and signing verifies the actual certificate match. The user completed local signing and the certificate match has been independently verified on the signed APK. Keep an encrypted backup outside the checkout with passwords stored separately. Record the custodian and recovery contact privately. Do not generate a replacement or reuse a debug key for the registered package. See [the family key procedure](LIMITED_DISTRIBUTION.md#permanent-family-signing-key). The new family package can coexist with both old packages; no uninstall is required, and no data transfer is implemented.
+Sign with the [registered family key](LIMITED_DISTRIBUTION.md#permanent-family-signing-key). Keep an encrypted backup outside the checkout, store passwords separately, and record the custodian and recovery contact privately. For a manually signed device-test APK, follow the [local candidate procedure](LIMITED_DISTRIBUTION.md#prepare-and-sign-the-local-device-test-apk).
 
 ## Alternative Play key ownership and recovery
+
+See the [deferred Play pilot procedure](PLAY_PILOT.md).
 
 The Play account owner should enroll in [Play App Signing](https://developer.android.com/studio/publish/app-signing) and have Google generate and hold the app signing key. Designate an upload custodian and a recovery contact before the first upload. The custodian signs AABs on a trusted maintainer machine using a separate upload key. Keep the keystore outside this checkout with an encrypted, access-controlled backup and separate password storage. Never put keys or passwords in Git, CI logs, caches or artifacts. Never use a debug key for either role.
 
