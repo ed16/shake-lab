@@ -1,0 +1,21 @@
+app/build.gradle
+  s_d4577a70d5d9bb::t_4b1bcfb48d3b2c 30-31
+docs/RELEASE_1.4.4.md
+  s_d4577a70d5d9bb::t_316a3afd294f2a 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a59acd4ec0b01c67d9525f2f7c9502be8d7ea9e7",
+  "prompts": {},
+  "sessions": {
+    "s_d4577a70d5d9bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d1fc-da88-77d1-8de9-58a4f8d410a9",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
