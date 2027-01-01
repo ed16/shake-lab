@@ -1,0 +1,32 @@
+docs/RELEASE_1.4.2.md
+  s_e8cef68e2ca758::t_328ceaec58b054 25,30-58
+README.md
+  s_e8cef68e2ca758::t_328ceaec58b054 86,90
+docs/OBTAINIUM.md
+  s_e8cef68e2ca758::t_328ceaec58b054 17-18,36
+docs/RELEASE.md
+  s_e8cef68e2ca758::t_328ceaec58b054 3,16-18
+  s_e8cef68e2ca758::t_80279deda394fa 19
+docs/LIMITED_DISTRIBUTION.md
+  s_e8cef68e2ca758::t_328ceaec58b054 5-11
+docs/AUTO_UPDATE.md
+  s_e8cef68e2ca758::t_328ceaec58b054 3
+docs/ENGINEERING_PLAN.md
+  s_e8cef68e2ca758::t_328ceaec58b054 95-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5ce37a33573b798c09bc91297175f21bb53ea2e2",
+  "prompts": {},
+  "sessions": {
+    "s_e8cef68e2ca758": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ccdc-bcd9-7531-b4f9-7090744c672a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
