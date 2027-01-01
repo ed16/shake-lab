@@ -1,6 +1,6 @@
 # Family candidate 1.4.3 / code 9
 
-1 January 2027. The owner explicitly authorized commit, push and publication of this family-pilot prerelease on 1 January 2027. Publication verification is recorded separately below when complete. The owner initially deferred the physical test, then connected Pixel 9 over USB; the device preflight below is complete, while the actual upgrade test remains pending. The 1.4.4 device-update test remains pending; publication approval is not proof of self-updating.
+1 January 2027. The owner explicitly authorized commit, push and publication of this family-pilot prerelease on 1 January 2027. The completed publication verification is recorded below. The owner initially deferred the physical test, then connected Pixel 9 over USB; the device preflight below is complete, while the actual upgrade test remains pending. The 1.4.4 device-update test remains pending; publication approval is not proof of self-updating.
 
 ## Changes and patch application
 
@@ -52,4 +52,24 @@ Obtainium is present as `dev.imranr.obtainium.fdroid`, version **1.7.6 / code 33
 
 The signed candidate appeared after the owner ran the signing step. Independent verification passed the registered signer, package/version, retained candidate hashes, signed APK hash, candidate receipt hash and equality of signed/unsigned payloads. Signed APK: `.tooling/family-1.4.3-9-verified/family-signed.apk`; SHA-256: `5b761a920c06f891c8d0cc11c7768eb250398ed853a1ff54a0fdf743eb16d218`.
 
-No APK was installed by ADB, no app data was cleared, and no release was published during this preflight. The reviewed-source/API 35/36 gameplay promotion gates remain outstanding. To exercise the requested GitHub/Obtainium chain, approved published signed assets are still required. Device preflight is not delivery verification.
+No APK was installed by ADB, no app data was cleared, and no release was published during this preflight. The reviewed-source/API 35/36 gameplay promotion gates were completed before publication, as recorded below. To exercise the requested GitHub/Obtainium chain, approved published signed assets are still required. Device preflight is not delivery verification.
+
+## Verified publication on 1 January 2027
+
+Published [v1.4.3 family-pilot prerelease](https://github.com/ed16/shake-lab/releases/tag/v1.4.3) with exactly three assets: `shake-lab-1.4.3-family.apk`, `SHA256SUMS` and sanitized `release.json`. The APK is the exact file signed by the owner; it was not rebuilt or re-signed for publication.
+
+| Check | Result |
+|---|---|
+| Release/tag source revision | `b0922f5e4205f91684a9daa19e8bc33260746bd5` |
+| Signed-candidate provenance | Local source snapshot captured before commit; all 40 Android build-input hashes match the committed release source |
+| [Main CI](https://github.com/ed16/shake-lab/actions/runs/53165456848) | Passed, including release APK/AAB verification |
+| [API 35/36 gameplay matrix](https://github.com/ed16/shake-lab/actions/runs/53165474973) | 45 checks per API, clean exact release commit; 462.39 s / 504.98 s |
+| Unit tests / lint | 40 per variant locally; local and CI lint have zero issues |
+| Python tooling tests | 22 passed locally and in CI |
+| Signed no-clear emulator upgrade | API 35, exact signed code 8 → 9; UID, first-install time and private app-storage marker preserved; updated game launched |
+| Public delivery assets | Anonymous download of all three assets matched the retained local files |
+| GitHub asset digest | `sha256:5b761a920c06f891c8d0cc11c7768eb250398ed853a1ff54a0fdf743eb16d218`, asset state `uploaded` |
+| Physical Pixel 9 delivery through Obtainium | Not yet observed; preflight only |
+| Shake Lab self-update 1.4.3 → 1.4.4 | Not yet tested; potential installer-of-record blocker remains |
+
+Retained local evidence: `.tooling/ci-1.4.3/`, `.tooling/family-upgrade-1.4.3-verified/`, `.tooling/public-release-1.4.3/` and the original signed candidate directory. No keystore, password, device dump, build log or private candidate receipt was attached to the public release. The uploaded metadata distinguishes emulator replace-install from unattended delivery.

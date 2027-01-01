@@ -1,6 +1,6 @@
 # Shake Lab updates with Obtainium
 
-The selected free update path is **public GitHub APK releases plus Obtainium** on the authorized family phone. Android Developer Console registration remains `com.shakelab.family.ed16`; it authorizes the device, while Obtainium checks and installs eligible updates. No updater, network permission or account was added to the game.
+The selected free update path is **public GitHub APK releases plus Obtainium** on the authorized family phone. Android Developer Console registration remains `com.shakelab.family.ed16`; it authorizes the device, while Obtainium checks and installs eligible updates. The published 1.4.3 family prerelease adds a separately enabled in-app updater and network/install permissions; the earlier 1.4.1/1.4.2 APKs had no in-app updater. No account is added to the game.
 
 ## Release source
 
@@ -15,6 +15,8 @@ The owner chose to make the existing repository public on 1 January 2027, includ
 Version **1.4.1 / code 7** is the family-pilot baseline: the same signed APK installed through Telegram and reported working on Pixel 9. It is published as a **prerelease**, not a production release. The user confirmed the requested offline/play/tilt/Back/pause checks. Exact-commit API 35/36 automated smoke, an independently inspected on-device identity and a no-clear N → N+1 upgrade remain pending. The signed candidate's original test-only receipt remains unchanged.
 
 Version **1.4.2 / code 8** is now [published](https://github.com/ed16/shake-lab/releases/tag/v1.4.2) with the same package/key. Its [release record](RELEASE_1.4.2.md) confirms all 45 gameplay checks on both APIs and a signed no-clear emulator upgrade. Obtainium can offer this higher-code update; physical-phone delivery is still pending observation.
+
+Version **1.4.3 / code 9** is now [published](https://github.com/ed16/shake-lab/releases/tag/v1.4.3) as a family-pilot prerelease. It adds a separately enabled in-app updater; Obtainium supplies this baseline. [Verification and limitations](RELEASE_1.4.3.md) distinguish the passed CI/emulator checks from the still-unobserved phone delivery and self-update. The game now has network/install permissions in release; its updater is off by default. Keep **Include prereleases** enabled to receive this APK.
 
 ## Set up the phone
 
