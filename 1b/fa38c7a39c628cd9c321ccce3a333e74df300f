@@ -1,0 +1,35 @@
+app/src/main/java/com/shakelab/app/GlassDecorations.java
+  s_87c1fb4dcd0810::t_181ca9140577f9 28,33,37
+app/build.gradle
+  s_87c1fb4dcd0810::t_181ca9140577f9 30-31
+app/src/main/java/com/shakelab/app/PlayView.java
+  s_87c1fb4dcd0810::t_181ca9140577f9 36,231,498-502,505
+app/src/main/java/com/shakelab/app/MainActivity.java
+  s_87c1fb4dcd0810::t_181ca9140577f9 42,57,124,218-225,271-276
+  s_87c1fb4dcd0810::t_d0724bef943d55 277
+README.md
+  s_87c1fb4dcd0810::t_d33e8184fd2e65 7,9
+scripts/smoke-emulator.py
+  s_87c1fb4dcd0810::t_fc8521ecc8753f 238,257-261,263-267,270-272,275,277-285,306-308,375-377
+app/src/test/java/com/shakelab/app/GlassDecorationsTest.java
+  s_87c1fb4dcd0810::t_d33e8184fd2e65 10,32-50
+  s_87c1fb4dcd0810::t_5b0cccb89bd06a 51
+app/src/main/java/com/shakelab/app/UmbrellaArt.java
+  s_87c1fb4dcd0810::t_181ca9140577f9 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1bfa38c7a39c628cd9c321ccce3a333e74df300f",
+  "prompts": {},
+  "sessions": {
+    "s_87c1fb4dcd0810": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d2f5-91a1-71b1-97b3-0e3e5cd080fc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
