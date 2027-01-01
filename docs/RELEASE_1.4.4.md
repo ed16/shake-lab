@@ -25,3 +25,11 @@ At initial updater inspection no job 7432 existed and installation-source permis
 After signing and explicit publication approval, publish the verified APK as `shake-lab-1.4.4-family.apk` with tag `v1.4.4`, then trigger job 7432 while the game is foregrounded. Record whether Android defers installation. Background the game, observe the result and independently inspect code, signer, installer, first-install time and retained updater preferences. Keep job logs and record prompts/errors as observed; do not treat a manual install or an Obtainium update as self-update success.
 
 Do not clear data, uninstall, change installer attribution with ADB or install 1.4.4 through ADB on the family phone. A forced job tests the updater path, not natural daily scheduling. In-memory drink restoration is not implemented. Full API 37 gameplay is separate from the real installer handoff test.
+
+## Setup changes and first API 37 attempt
+
+The owner enabled the updater through device authentication and granted `REQUEST_INSTALL_PACKAGES`; ADB confirmed `allow` and job 7432. A forced baseline job was accepted. No newer APK was available then.
+
+The owner subsequently removed Obtainium, confirmed in chat. The installed Shake Lab remained 1.4.3/code 9, but Android cleared `installerPackageName` to `null`. The self-update test therefore describes a baseline delivered by Obtainium followed by removal of Obtainium. It will not prove the same installer handoff with Obtainium still installed. No ADB install or installer-attribution override was used.
+
+The first 1.4.4 API 37 gameplay run failed at the initial carousel drag on a cold emulator: the game showed its initial empty screen and the carousel did not move. The runner now retries this first drag at most three times, recording the attempt count. Any accidental ingredient immediately fails; failure to scroll after three attempts also fails. All 45 gameplay assertions remain required. This is test tooling only; the signed Android payload is unchanged.

@@ -244,8 +244,14 @@ def run():
     carousel = find(contains="Карусель:", tree=tree)
     check(carousel and carousel[1][1] > rail[-1][1][3], "Карусель находится снизу и не перекрывает стакан")
     screenshot("carousel-01-empty-tall.png")
-    carousel_swipe(True)
-    tree = dump()
+    # A cold API 37 emulator can expose the UI before it accepts the first drag.
+    # Retry only this initial gesture; any accidental ingredient immediately fails.
+    for attempt in range(3):
+        carousel_swipe(True, tree=tree)
+        tree = dump()
+        result["firstSwipeAttempts"] = attempt + 1
+        if not find(label="Добавить: Клубника", tree=tree) or food_count(tree) != 0:
+            break
     check(not find(label="Добавить: Клубника", tree=tree) and food_count(tree) == 0, "Свайп пальцем листает картинки и не добавляет ингредиент")
     carousel_swipe(False)
     click("Выбрать трубочку")
