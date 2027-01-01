@@ -1,0 +1,50 @@
+docs/RELEASE.md
+  s_87c1fb4dcd0810::t_1194d55ce5d5ef 20-21,23-42,77,81
+  s_87c1fb4dcd0810::t_e43e30236e2bb4 22,75
+.github/workflows/android.yml
+  s_87c1fb4dcd0810::t_e43e30236e2bb4 52,87
+  s_87c1fb4dcd0810::t_7a6863ee2dd5fe 26
+  s_87c1fb4dcd0810::t_84c9e7779c1166 8-12,25,27-29
+scripts/tests/test_family_release.py
+  s_87c1fb4dcd0810::t_ece207263d0c74 1-65
+scripts/family-release.py
+  s_87c1fb4dcd0810::t_e43e30236e2bb4 26,110-114,116-119,122,125,127,186-187,192
+  s_87c1fb4dcd0810::t_4a6643aac33db1 93-94,177,182,184,191,193,212,217-219,222-223,248,288
+  s_87c1fb4dcd0810::t_a4a56f9c9cc4ab 1-25,27-92,95-109,120-121,123-124,126,128-176,178-181,183,185,188-190,194-211,213-216,220-221,224-247,249-270,272-287,289-371
+  s_87c1fb4dcd0810::t_9e6813ca921202 271
+  s_87c1fb4dcd0810::t_84c9e7779c1166 115
+scripts/run-emulator-smoke.py
+  s_87c1fb4dcd0810::t_53f076ef99a482 18,72
+scripts/tests/test_ui_dump.py
+  s_87c1fb4dcd0810::t_53f076ef99a482 27,33-34,36-40,47
+scripts/family-apk.py
+  s_87c1fb4dcd0810::t_d4883af2776477 17-18,157-158
+scripts/ui_dump.py
+  s_87c1fb4dcd0810::t_53f076ef99a482 6,10-19,21
+  s_87c1fb4dcd0810::t_4a6643aac33db1 20
+docs/TESTING.md
+  s_87c1fb4dcd0810::t_1194d55ce5d5ef 56,70-72
+.github/workflows/emulator.yml
+  s_87c1fb4dcd0810::t_84c9e7779c1166 4-8,19-22
+scripts/family_upgrade.py
+  s_87c1fb4dcd0810::t_3689f971b3f6a3 31,37-41,43-44,48,50,68-69
+  s_87c1fb4dcd0810::t_30bbd6300bb946 1-30,32-36,42,45-47,49,51-67,70-129
+scripts/smoke-emulator.py
+  s_87c1fb4dcd0810::t_53f076ef99a482 26,45,74,76-80,442-443
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0e80d15d8ed3aa8715f93f2fb0a0fdfa0ae9088b",
+  "prompts": {},
+  "sessions": {
+    "s_87c1fb4dcd0810": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d2f5-91a1-71b1-97b3-0e3e5cd080fc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
