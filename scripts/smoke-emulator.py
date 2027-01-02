@@ -144,10 +144,18 @@ def ordered_liquid_colors(raw):
     width, height, pixel_format = struct.unpack_from("<III", raw)
     assert pixel_format == 1
     start = len(raw) - width * height * 4
+    # Floating fruit can obscure the blue layer in any one column.
+    columns = range(40, 71, 5)
+    matches = sum(layered_column(raw, start, width, height, width * percent // 100)
+                  for percent in columns)
+    return matches > len(columns) // 2
+
+
+def layered_column(raw, start, width, height, x):
     rows = {"milk": [], "orange": [], "blue": []}
     colors = {"milk": (243, 232, 215), "orange": (255, 188, 66), "blue": (54, 188, 235)}
     for y in range(int(height * .10), int(height * .74)):
-        index = start + (y * width + int(width * .65)) * 4
+        index = start + (y * width + x) * 4
         pixel = raw[index:index + 3]
         for name, color in colors.items():
             if sum(abs(a - b) for a, b in zip(pixel, color)) < 12:
