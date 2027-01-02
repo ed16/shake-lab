@@ -1,0 +1,27 @@
+docs/TESTING.md
+  s_d52b98253ba104::t_0a50c115854234 74-76
+  s_d52b98253ba104::t_d073dff6420dc7 70
+app/build.gradle
+  s_d52b98253ba104::t_aba3e05b8519a3 21,50
+scripts/smoke-emulator.py
+  s_d52b98253ba104::t_a4e54b18a87e7e 69,73,332,335-337
+.github/workflows/emulator.yml
+  s_d52b98253ba104::t_aba3e05b8519a3 86
+  s_d52b98253ba104::t_d073dff6420dc7 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1b8c91d1567bfd87d02b0fd2e17bbf47587cd066",
+  "prompts": {},
+  "sessions": {
+    "s_d52b98253ba104": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d3af-d84f-7903-b29a-ddad9d7d4fcf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
