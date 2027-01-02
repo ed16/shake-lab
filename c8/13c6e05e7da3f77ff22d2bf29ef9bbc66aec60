@@ -1,0 +1,20 @@
+scripts/smoke-emulator.py
+  s_d52b98253ba104::t_c9404cf31a0148 148-151
+  s_d52b98253ba104::t_b68004fc3f8236 147,152-154,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c813c6e05e7da3f77ff22d2bf29ef9bbc66aec60",
+  "prompts": {},
+  "sessions": {
+    "s_d52b98253ba104": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d3af-d84f-7903-b29a-ddad9d7d4fcf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Eduard <e.zaynullin@gmail.com>"
+    }
+  }
+}
