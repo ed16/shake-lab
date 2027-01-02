@@ -18,7 +18,7 @@ def prepareDebugKeystore = tasks.register('prepareDebugKeystore', Exec) {
 }
 
 android {
-    namespace 'com.shakelab.app'
+    namespace = 'com.shakelab.app'
     compileSdk 36
 
     defaultConfig {
@@ -47,7 +47,7 @@ android {
         }
     }
     lint {
-        abortOnError true
+        abortOnError = true
     }
 }
 

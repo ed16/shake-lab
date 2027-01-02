@@ -66,10 +66,11 @@ def sleep(seconds):
 
 
 def wait_until(predicate, name, timeout=12):
+    """Return the first observation, with None indicating the UI is still settling."""
     end = min(DEADLINE, time.monotonic() + timeout)
     while time.monotonic() < end:
         value = predicate()
-        if value:
+        if value is not None:
             return value
         sleep(.25)
     raise AssertionError("Timed out: " + name)
@@ -328,9 +329,12 @@ def run():
     tree = wait_until(ready_recipe, "Очередь наливания и смешивание")
     check(food_count(tree) == before_mix, "queued_mix",
           "После очереди миксер смешивает рецепт, показывает название и сохраняет кусочки")
+
     def fullscreen_mixed():
         raw = adb("exec-out", "screencap")
-        return opaque_liquid_across_screen(raw) and not ordered_liquid_colors(raw)
+        if opaque_liquid_across_screen(raw) and not ordered_liquid_colors(raw):
+            return True
+        return None
 
     check(wait_until(fullscreen_mixed, "Полноэкранный смешанный напиток", timeout=5)
           and not find(contains="Карусель:", tree=tree), "fullscreen_drink",

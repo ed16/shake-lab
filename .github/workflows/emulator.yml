@@ -9,8 +9,8 @@ on:
       ui_dump:
         description: UI hierarchy reader
         type: choice
-        options: [single, instrumented]
-        default: single
+        options: [instrumented, single]
+        default: instrumented
       cache_emulator_sdk:
         description: Benchmark caching the emulator and system image
         type: boolean
@@ -83,4 +83,5 @@ jobs:
           path: |
             artifacts/emulator-smoke/
             app/build/reports/
+            build/reports/problems/problems-report.html
           if-no-files-found: error
